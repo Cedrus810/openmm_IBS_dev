@@ -1,0 +1,152 @@
+{
+  "review_date": "2026-11-01",
+  "manuscript": "paper/AIBS_Manuscript_MainText.md",
+  "manuscript_sha256": "f753ae22d913cee992f756ab9588c7e97ad1ffa599889607913a40654b16e211",
+  "scope": "local preview only",
+  "assets": [
+    {
+      "kind": "manuscript-figure",
+      "figure": 1,
+      "description": "Figure 1: AIBS window layout and segment workflow",
+      "source": "paper/manuscript_data/cpl_format_20261022/figures/Figure_1.png",
+      "target": "assets/figures/figure-01.png",
+      "sha256": "7c121c8de26e0f42884bd15c341b9cb098aa6608b254b9c4053b908000a983c0",
+      "status": "local review copy; public release not yet established"
+    },
+    {
+      "kind": "manuscript-figure",
+      "figure": 2,
+      "description": "Figure 2: Deletion sensitivity and weight concentration",
+      "source": "paper/manuscript_data/cpl_format_20261022/figures/Figure_2.png",
+      "target": "assets/figures/figure-02.png",
+      "sha256": "d3ed180e68eff7aeff5b1284af5199e8335436f7ac83625a90c57a3083a2b5d1",
+      "status": "local review copy; public release not yet established"
+    },
+    {
+      "kind": "manuscript-figure",
+      "figure": 3,
+      "description": "Figure 3: First-round deletion flags and disagreement across preparations",
+      "source": "paper/manuscript_data/diagnostic_scatter_20261030/Figure_3.png",
+      "target": "assets/figures/figure-03.png",
+      "sha256": "303fd56ac723551986ffb4d331ae8f42f9079973ea1780d28de7ac4ae2d16524",
+      "status": "local review copy; public release not yet established"
+    },
+    {
+      "kind": "manuscript-figure",
+      "figure": 4,
+      "description": "Figure 4: IBS and AIBS minimum state ESS",
+      "source": "paper/manuscript_data/cpl_format_20261022/figures/Figure_3.png",
+      "target": "assets/figures/figure-04.png",
+      "sha256": "43b422945b4f99278243d6cc6b251af604bb3d81fa01817264159e16478bf1b2",
+      "status": "local review copy; public release not yet established"
+    },
+    {
+      "kind": "manuscript-figure",
+      "figure": 5,
+      "description": "Figure 5: Reference agreement and repeat SD",
+      "source": "paper/manuscript_data/cvdw2ns_revision_20261028/figures/Figure_4.png",
+      "target": "assets/figures/figure-05.png",
+      "sha256": "f2e018e622a40c9aa75dd5128010529c9c0c262970e80b019d9ddf2e3c202564",
+      "status": "local review copy; public release not yet established"
+    },
+    {
+      "kind": "manuscript-figure",
+      "figure": 6,
+      "description": "Figure 6: Component repeat SDs and longer segments",
+      "source": "paper/manuscript_data/cvdw2ns_revision_20261028/figures/Figure_5.png",
+      "target": "assets/figures/figure-06.png",
+      "sha256": "7573aafb2e625724d377f48b2395202cdbba7db686f36cc46d06cb52c4c652df",
+      "status": "local review copy; public release not yet established"
+    },
+    {
+      "kind": "source-document",
+      "source": "README.md",
+      "target": "assets/downloads/README.md",
+      "sha256": "3bbd53c5f3a390bb42304afdf5612cfd3cdf8be9535f8e29edc57112c79625dc",
+      "note": "Unmodified repository document; relative links inside the download refer to the source tree."
+    },
+    {
+      "kind": "source-document",
+      "source": "docs/METHODS.md",
+      "target": "assets/downloads/methods.md",
+      "sha256": "64132990c6de29e36ba149f549a771c42c29e6ce3d0586efb5e6f7e7d859957c",
+      "note": "Unmodified repository document; relative links inside the download refer to the source tree."
+    },
+    {
+      "kind": "source-document",
+      "source": "docs/GETTING_STARTED.md",
+      "target": "assets/downloads/getting-started.md",
+      "sha256": "79967599185c09c5709c81cbd29dc45276b8ff3517fe52e52667bf37ec271537",
+      "note": "Unmodified repository document; relative links inside the download refer to the source tree."
+    },
+    {
+      "kind": "source-document",
+      "source": "docs/OUTPUTS_AND_RESUME.md",
+      "target": "assets/downloads/outputs-and-resume.md",
+      "sha256": "f924878e53c897bb8cefa2872fbe47de8d5361d800dfaa05da77b4f3fe29345c",
+      "note": "Unmodified repository document; relative links inside the download refer to the source tree."
+    },
+    {
+      "kind": "source-document",
+      "source": "docs/MIGRATING_TO_A_NEW_SYSTEM.md",
+      "target": "assets/downloads/migration.md",
+      "sha256": "7fe36c06e300a18471a069e8fee67aa8bc49822c9d83aa7e9572967b3ba19307",
+      "note": "Unmodified repository document; relative links inside the download refer to the source tree."
+    },
+    {
+      "kind": "source-document",
+      "source": "docs/TROUBLESHOOTING.md",
+      "target": "assets/downloads/troubleshooting.md",
+      "sha256": "ab9d16e4fb0ff37452917fcc544ef0c691b2bf1019c4bb9f2d478eeadf0eda8d",
+      "note": "Unmodified repository document; relative links inside the download refer to the source tree."
+    },
+    {
+      "kind": "source-document",
+      "source": "environment.yml",
+      "target": "assets/downloads/environment.yml",
+      "sha256": "a3288ab802ef1b45c1d35bf0307f62c1bfe7b69a0ec5757a174f31b80ead7576",
+      "note": "Unmodified repository document; relative links inside the download refer to the source tree."
+    },
+    {
+      "kind": "source-document",
+      "source": "environment-ci.yml",
+      "target": "assets/downloads/environment-ci.yml",
+      "sha256": "439521bdfa0090208261f9a40599940bf72a437814993fe563e6a2c9cf9c19b2",
+      "note": "Unmodified repository document; relative links inside the download refer to the source tree."
+    },
+    {
+      "kind": "source-document",
+      "source": "LICENSE",
+      "target": "assets/downloads/LICENSE.txt",
+      "sha256": "5942a3a3192f3e67700f1837a6915f8ea156295dc3d94ea77c002b62b29285fb",
+      "note": "Unmodified repository document; relative links inside the download refer to the source tree."
+    },
+    {
+      "kind": "source-document",
+      "source": "NOTICE",
+      "target": "assets/downloads/NOTICE.txt",
+      "sha256": "a96c6f8f9f6bb086eefe66b413db7650eaa0c03ca7182a7ed2fcadc5028dd7be",
+      "note": "Unmodified repository document; relative links inside the download refer to the source tree."
+    },
+    {
+      "kind": "bibliography-subset",
+      "source": "paper/AIBS_references.bib",
+      "source_sha256": "e4d961d011aa0cc04c9ecba929661c56e883740bb622dd5497e9ddbdf2584f6d",
+      "target": "assets/references.bib",
+      "sha256": "7168822b2e835f9869a8eb513053c5ec41702605a02e9343eacee9b3db5472f9",
+      "keys": [
+        "Boresch2003Restraints",
+        "Beutler1994SoftCore",
+        "Shirts2008MBAR",
+        "Alibay2022FragmentOptimization",
+        "Lin2026IBS"
+      ]
+    },
+    {
+      "kind": "website-schematic",
+      "target": "assets/figures/mark.svg",
+      "sha256": "8f1a2bac8ab6f4eab28dcaf4f38bc451fc35929818f4d28d5001c0c7e8759687",
+      "note": "Hand-authored SVG; not fitted data or a measured trajectory."
+    }
+  ]
+}

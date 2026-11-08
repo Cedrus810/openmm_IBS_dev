@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" role="img" aria-label="Three overlapping sampling windows">
+  <rect x="2" y="10" width="22" height="28" rx="5" fill="#136c68"/>
+  <rect x="14" y="10" width="22" height="28" rx="5" fill="#69a29b" fill-opacity=".8"/>
+  <rect x="26" y="10" width="20" height="28" rx="5" fill="#bfdbd4" fill-opacity=".9"/>
+</svg>

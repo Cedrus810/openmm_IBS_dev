@@ -1,0 +1,15 @@
+/* Functional styles only: overflow handling for wide tables, equations, and code on
+   narrow screens. Visual styling is left to the cosmo theme defaults. */
+.navbar-logo { max-height: 28px; }
+.equation-scroll { max-width: 100%; min-width: 0; overflow-x: auto; margin: 1.2rem 0; padding: 0.6rem 0; }
+.equation-scroll math { min-width: max-content; margin: 0.3rem 0; }
+.cell-output-display, .math.display { max-width: 100%; overflow-x: auto; }
+pre { max-width: 100%; overflow-x: auto; }
+:not(pre) > code { white-space: normal; overflow-wrap: anywhere; }
+.table-responsive { overflow-x: auto; max-width: 100%; margin: 1.4rem 0; }
+table { font-variant-numeric: tabular-nums; }
+.status-note { background: #f5f7f7; border-left: 3px solid #b8cbc7; padding: 0.8rem 1.1rem; margin: 1.3rem 0 1.6rem; font-size: 0.92rem; }
+.status-note p:last-child { margin-bottom: 0; }
+@media (max-width: 700px) {
+  .table-wide table { min-width: 36rem; }
+}

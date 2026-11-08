@@ -1,0 +1,11 @@
+.tools/
+.quarto/
+_site/
+__pycache__/
+reports/screenshots/
+reports/*.log
+reports/archive/
+
+/.quarto/
+**/*.quarto_ipynb
+reports/browser-check.json

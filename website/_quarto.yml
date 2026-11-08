@@ -1,0 +1,83 @@
+project:
+  type: website
+  output-dir: _site
+  render:
+    - index.md
+    - method.md
+    - results.md
+    - getting-started.md
+    - reference.md
+    - api.md
+    - reproducibility.md
+  resources:
+    - site.js
+    - assets/figures/
+    - assets/downloads/
+    - "!assets/sources.json"
+
+website:
+  title: ABFE–IBS
+  description: Fixed mixture potentials, segment diagnostics, and joint reweighting for absolute binding free-energy calculations.
+  page-navigation: true
+  navbar:
+    background: white
+    logo: assets/figures/mark.svg
+    logo-alt: ABFE-IBS window symbol
+    title: ABFE–IBS
+    collapse-below: lg
+    left:
+      - href: index.md
+        text: Overview
+      - href: method.md
+        text: Method
+      - href: results.md
+        text: Results
+      - href: getting-started.md
+        text: Get started
+      - href: reference.md
+        text: Reference
+      - href: api.md
+        text: API
+      - href: reproducibility.md
+        text: Reproducibility
+  sidebar:
+    title: Explore the project
+    style: floating
+    contents:
+      - method.md
+      - results.md
+      - getting-started.md
+      - reference.md
+      - api.md
+      - reproducibility.md
+  search:
+    location: navbar
+    type: overlay
+  page-footer:
+    left: ABFE–IBS · Computational chemistry
+    right: Manuscript in preparation · Local preview
+
+format:
+  html:
+    theme:
+      - cosmo
+      - theme.scss
+    css: styles.css
+    toc: true
+    toc-title: On this page
+    toc-depth: 2
+    code-copy: true
+    code-overflow: scroll
+    smooth-scroll: true
+    html-math-method: mathml
+    include-after-body: _includes/after-body.html
+    link-external-newwindow: true
+    link-external-icon: true
+    anchor-sections: true
+    lang: en
+
+bibliography: assets/references.bib
+citeproc: true
+execute:
+  eval: false
+  echo: true

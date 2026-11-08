@@ -1,0 +1,11 @@
+{
+  "version": "1.10.20",
+  "release": "https://github.com/quarto-dev/quarto-cli/releases/tag/v1.10.20",
+  "archive": "https://github.com/quarto-dev/quarto-cli/releases/download/v1.10.20/quarto-1.10.20-linux-amd64.tar.gz",
+  "sha256": "c43fc13454337b7ca73ee78371228e1554679053b856a4ff07f068f2c36a5202",
+  "verified_against": [
+    "GitHub release asset digest",
+    "official checksums.txt"
+  ],
+  "installation": ".tools/quarto-1.10.20"
+}

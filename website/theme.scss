@@ -1,0 +1,7 @@
+/*-- scss:defaults --*/
+$primary: #136c68;
+$link-color: #136c68;
+$body-color: #263c46;
+$font-family-sans-serif: system-ui, -apple-system, "Segoe UI", sans-serif;
+/* No external font CDN: the site must render offline from local assets. */
+$web-font-path: false;
