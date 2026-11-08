@@ -67,3 +67,12 @@ tools/audit/
 .codex-test-tmp/
 .codex-worktrees/
 .commit_drafts/
+
+# 会话工作目录(2026-11-08)
+.zcode/
+# 论文投稿相关:提交稿 PDF、期刊作者指南、评审意见(2026-11-08;工作文件属 paper/ 口径,不入库)
+ct5c00861.pdf
+jpcbfk_authguide.pdf
+review1.txt
+# 内部 handoff 开发计划,不入公开仓(2026-11-08 用户拍板)
+docs/CONTROLLER_V2_PLAN_*.md
