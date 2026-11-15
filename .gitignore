@@ -76,3 +76,5 @@ jpcbfk_authguide.pdf
 review1.txt
 # 内部 handoff 开发计划,不入公开仓(2026-11-08 用户拍板)
 docs/CONTROLLER_V2_PLAN_*.md
+# 分支内部说明,不入库(2026-11-15 用户拍板)
+CLAUDE.md
