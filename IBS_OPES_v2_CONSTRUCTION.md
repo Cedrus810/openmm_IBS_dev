@@ -1,6 +1,6 @@
 # IBS–OPES / CIBS–OPES 施工文档
 
-> **v0.5 · 2026-11-14 · opes 分支施工规范**(变更见 §8)
+> **v0.10 · 2026-11-18 · opes 分支施工规范**(变更见 §8)
 > 上游研究文件:`IBS_OPES_v2_Research_Design.md`(v2.0,2026-11-13),本文件把研究设计落到本仓库的工程实施。
 > 冲突裁决:用户当期指令 > 本文件 > 研究设计稿 > 各仓库 CLAUDE/README。
 
@@ -55,8 +55,17 @@
 - "是的 也就是 分析的时候 我甚至不需要全跑全窗 就好了 同意吧"(见未确认节第 8 条)
 - "对头对头   简单说 我们这样 方便分析。自己能量跑到哪个盆里了"(见未确认节第 9 条)
 - "总之 这些逻辑 先给落盘"(Claude 注:据此写入 v0.5)
+- "对的 然后 我们可以准备然后 总体来说 我们还是 相当于 对面隔壁stage1 的生产对照 同意吧"
+- "oooi 我们stage2 是叫做 V2:逐态条件偏置"(Claude 注:stage1 = OuterUS 窗口在跑的 IBS 窗口 + 全局 nw 在线 OPES;stage2 = V2。V2 的训练输入按研究稿 §6.2 是冻结生成势数据 D_r + augmented MBAR 权重,stage1 的在线数据能否直接作训练输入待用户定)
+- "2 我觉得 特别奇怪？ 你说是不是 为什么要冻结呢？"(针对"V1 冻结 → 生产"作为 V2 训练数据的中间步)
+- "理论上 我觉得  整个IBS-OPES 是一个在线项目  emmm  这个玩意儿我们会看ibs一眼？"
+- "可以试试   对 但是 我们的  opes 不是和ibs 是垂直的俩东西吗 本质上 v2 采的叫做构象？"(Claude 注:"可以试试"回答的是"stage2 按 V2 在线预热 → 收敛冻结 → 固定生成势生产,照主线 IBS 的 converge-then-freeze")
+- "但是我总感觉 理论上 opes和ibs是俩垂直但是 主要是opes隐变量抓不住"
+- "你先试试 toy"(Claude 注:回答的是"在 toy 上加隐坐标 y,试 (λ, CV) 双重混合")
 
 ### 1.2 已有实验证据:口袋水合 N 的偏好随 λ 翻转(只列实测数,出处可查)
+
+> **【2026-11-17 待用户确认】** OuterUS 窗口交接 `OuterUS/docs/HANDOFF_2026-11-17_sert_us.md` 记:HREX 的所有数值已撤回(没收敛),并转述用户原话"我是IBS  和HREX 没关系的采样";又转述"我就要做 λ 0.6-0.4"……"整体做 opes采样  +0.4-0.2 整体",该窗口在跑 SERT AMI 的 w2(0.6→0.4)、w3(0.4→0.2)。以上为转述,本窗口未在用户消息中见到原文。本节 SERT HREX 一行、§4 B1/B3 的 SERT 窗口(w3–w4)与 HREX 分界数、文末未确认节第 6、9 条中的 HREX 数字,在用户确认前不作依据。
 
 | 体系 | 实测 | 出处 |
 |---|---|---|
@@ -316,6 +325,14 @@ tests/ibs_opes/                  # pytest;默认 cpu_only 跑得动,needs_gpu �
 8. **只重跑出问题的窗口,与原 ABFE 其余窗口拼接**(研究稿 §4.3:相邻窗口可分别重建后相加)。条件:① 重跑窗口的端点态与相邻窗口逐位相同(软核、Boresch、c_k;SERT 先例:w4 System sha256 与生产相同);② 未重跑的窗口本身无问题(SERT AMI w2 约 12.9 kJ/mol 机制未明,拼接不修它);③ 哪些窗口重跑按窗口诊断(`stage2_vanishing.json` 的 `per_window` ΔG + 逐窗口水合数,`OuterUS/experiments/2026-11-09_stage2_water`)。总误差为各窗口之和;沿用的旧窗口 MBAR σ 会低估重复散布(review1 约 4×),报告用多起点 / 重复散布。重跑窗口带偏置,用 f_k 读数须加第 7 条修正项或用 MBAR。
 9. **按盆分解窗口 ΔF(看能量落在哪个盆)**:对窗口内态 j、k 与任一盆 b(干 / 湿),恒有 ΔF_jk = ΔF_jk^(b) + kT·ln[P_k(b)/P_j(b)]。轨迹困在干盆时 P(干) 在各态都采成 1,第二项消失,报告的只是 ΔF^(干)(SERT 高档 w3+w4 的 42.3 kJ/mol 很可能是这个量;HREX 让水在各态间重新分配后为 9–12)。加 OPES 后各态 P_k(干/湿) 可由重加权估计,从而分解出盆占比项。前提:① 逐帧 N 落盘(§4 D1 任务,目前未实现,应提前到 B1 之前);② 只能分解 N 方向上的盆,正交盆仍靠多起点暴露。
 
+10. **V2 注入主线的接口(设计,未实现)**:主线 `IBSBiasForce.with_residual_basis` 只有一个共享残差 CV `exp025_residual_basis` + 逐态系数 A_k(`ibs_engine.py:6880` `_state_expr`),即 B_k(s) = A_k·φ(s),秩 1,装不下 V2 的逐态任意 B_k(s)。在 ibs_opes 内事后改 Group-1 表达式会被 `validate_wiring`(`:6994`,expected_cv_names `:7008`)判为 unexpected,且是字符串手术,不取。建议在 `ibs_engine.py`(§3 允许的挂接点)加 keyword-only、缺省 None ⇒ 字节恒等的**多基残差**:X_k = cv_k_int (+ cv_k_rest) + Σ_a A_ka·(φ_a(s) − U_off,a) − f_k,φ_a 为 M 个基 CV(每个一张冻结表),A 为 K×M 系数矩阵。对角 V2 = M=K、A=I;现有单残差 = M=1;各态差异低秩时 CV 更省(toy 中各态只差倾斜:B_k = 公共项 + τ_k·x,秩 2,2 个 CV 而非 6 个)。CV 预算 = cvs_per_state·K + M ≤ 32;须 bump `IBS_BIAS_PROTOCOL_VERSION` 并照 `:6662-6678` 做 XML-diff 回归。`conditional.py` 产出的 K 张表可直接作对角输入;低秩分解(对 B 矩阵做 SVD 截断,截断误差逐态报告)另写。
+11. **`conditional.py` 的 gauge 选择**:C_k = kT·ln⟨e^{−βB̃_k}⟩_k ⇒ ⟨e^{−βB_k}⟩_k = 1 ⇒ F_k^{B_k} = F_k,原 f_k 照用、λ 占比不变、f_k 仍可直接读作自由能(第 7 条修正项在此规范下为零,至估计误差)。代价:C_k 由同一批帧估计,有统计误差;采样没覆盖的盆不进入估计。
+
+12. **stage2(V2)的执行路线**(用户"可以试试"):照主线 IBS 的 converge-then-freeze(`docs/METHODS.md:37-39`:预热在线收敛偏置后冻结 f_k,production 固定偏置,MBAR 对冻结 f_k 无偏)——V2 在线预热中 f_k 与 B_k(s) 同时学,收敛后冻结,固定 G^(2) 生产,augmented MBAR。stage1 的在线数据当预热起点(近似权重只用于训练 B_k,不进最终估计)。不插单独的冻结 V1 生产段(与研究稿 §6.2"训练输入 frozen data D_r"不同,按用户当期指令)。在 gauge ⟨e^{−βB_k}⟩_k = 1 下,f_k 学 F_k(IBS 原样)、B_k 学各态 p_k(OPES 原样)互不补偿:λ 边际不变,条件化只发生在各 λ 态内部("V2 采的是构象")。预热期仍须监视 λ 占比(在线 f_k 与慢构象反馈是 AIBS 论文的塌缩机制)。
+13. **V2 力已实现(独立 runner 用)**:`ibs_opes/v2_force.py`,一个 CustomCVForce:K 个 cv_k_int + 一个共享 s(x) CV(只算一次)+ K 张 Continuous1DFunction 表,CV 数 K+1。比第 10 条的"多基残差"更省(s 只算一次,表数不占 CV)。回归:表全 None ≡ 主线无偏 IBS、表全同 ≡ 主线 V1(能量、力 ≤1e-9),`tests/ibs_opes/test_v2_force.py` 4/4 通过(`experiments/2026-11-17_v2_force/pytest_v2_force.log`)。并入主线时宜按此结构加挂接点。
+
+14. **(λ, CV) 双重混合(PBMetaD 式,试验)**:G = −kT ln Σ_k Σ_i (1/N)·exp{−β[cv_k + B_{k,i}(s_i) − f_k]}(`ibs_opes/online_v2_multi.py`,N=1 ≡ V2;测试 3/3)。CV 方向的 LSE 与 openmm-ES PBMetaD(`docs/design_pbmetad.md` §2.1)同构;学习规则是逐 CV 的 MBAR 加权 KDE、gauge 每对 (k,i) 各自 ⟨e^{−βB_{k,i}}⟩_k = 1(Claude 的选择,不是 PBMetaD 原版的在线沉积)。隐坐标 toy:v2x(只偏置 x)x 跨盆 82 次而 y 0 次,F_k 偏 8.5 kJ/mol ≈ 10 个块标准误("自信地错",C 类签名);v2xy y 跨盆 23 次,F_k 误差 1.45 kJ/mol(块标准误内),y 盆占比与精确值吻合;代价是块标准误变大(`experiments/2026-11-18_v2_hidden_toy/RESULTS.md`)。只能覆盖**列进候选**的隐变量。
+
 ---
 
 ## 8. 变更记录
@@ -328,3 +345,8 @@ tests/ibs_opes/                  # pytest;默认 cpu_only 跑得动,needs_gpu �
 - v0.3(2026-11-14,用户:"所以 总而言之 我们要把施工文档等乱七八糟  改一改"):红线 4 加环境事实更正(openmm_dev 有 openmm-torch;路线待定);§1 表加 OuterUS(背景参考)与环境行;新增 §1.1 用户原话、§1.2 已有实验证据(N 偏好随 λ 翻转);风险登记簿加 2 行(load 逐位检查、配体锚 N 在 λ→0 失效);新增文末"未确认(Claude 推断)"节 5 条。研究设计稿未改。改前留档 `experiments/2026-11-14_milestoneA_closure/orig/IBS_OPES_v2_CONSTRUCTION.pre_v0.3.md`。
 - v0.4(2026-11-14,用户:"是的。。。"):首个验证体系由 HSP90-25 w3 改为 SERT AMI 1Na w3–w4(λ_vdW 0.4→0,11 态);§4 B1–B3 改绑 SERT,新增 B3b(HSP90-25 w3 第二正对照);§5 第 3、4 步同步。与研究稿 §0/§13"最先运行 HSP90-25"不同,按本文件头部裁决顺序以用户当期指令为准;研究稿未改。改前留档 `experiments/2026-11-14_milestoneA_closure/orig/IBS_OPES_v2_CONSTRUCTION.pre_v0.4.md`。
 - v0.5(2026-11-14,用户:"总之 这些逻辑 先给落盘"):§1.1 加 5 句用户原话;未确认节加第 6–9 条(成本对照口径、f_k 与自由能及偏置修正、只重跑问题窗口的拼接条件、按盆分解窗口 ΔF 与 D1 落盘前置)。正文 Milestone 未改。改前留档 `experiments/2026-11-14_milestoneA_closure/orig/IBS_OPES_v2_CONSTRUCTION.pre_v0.5.md`。
+- v0.6(2026-11-17,用户:"你 整理整理 代码负责继续开发啊"):新增 `ibs_opes/conditional.py`(Milestone C 第一项:π_k / 一般生成势权重 → 逐态加权 KDE → well-tempered B_k(s) → gauge)与 `tests/ibs_opes/test_conditional.py`(1D toy,6 态干湿偏好翻转);测试 2026-11-17 20:16 通过 6/6(首轮 3 项失败均为测试断言写错:空比较区域、无依据的 1.5 倍阈值、越界用例前提错;已按精确上界 / 统计判据更正,未改模块);toy 结果见 `experiments/2026-11-17_conditional_toy/RESULTS.md`。§1.2 加 11-17 交接冲突的待确认标记;未确认节加第 10 条(V2 多基残差注入接口设计)、第 11 条(gauge 选择)。改前留档 `experiments/2026-11-14_milestoneA_closure/orig/IBS_OPES_v2_CONSTRUCTION.pre_v0.6.md`。
+- v0.7(2026-11-17):§1.1 加 3 句用户原话;未确认节加第 12 条(stage2 = V2 在线预热 → 冻结 → 生产,照主线 converge-then-freeze)、第 13 条(V2 力实现与回归);新增 `ibs_opes/v2_force.py`、`tests/ibs_opes/test_v2_force.py`。stage1 数据上的 π_k·e^{βV_最终} 权重(`experiments/2026-11-17_sert_conditional_pk/`)按研究稿 §4.1 只算探索性近似。改前留档 `.../orig/IBS_OPES_v2_CONSTRUCTION.pre_v0.7.md`。
+- v0.8(2026-11-17,用户:"可以 继续写。。。。（ 总之 把这个东西打通"):新增 `ibs_opes/online_v2.py`(在线学习器:每 batch 为短冻结生成势,全历史 MBAR → f_k 阻尼 0.10 + B_k)、`ibs_opes/online_v2_runner.py`(OpenMM 驱动,逐 batch G^(2) 复算核对,checkpoint 续跑)、`ibs_opes/toy_v2.py`(E0 一维 toy)、`tests/ibs_opes/test_online_v2.py`(4/4:样条 ≡ OpenMM 表、MBAR 解析对照、端到端写回 Context、续跑逐位一致)。toy 上 stage2 打通:V2 生产 F_k 最大误差 0.93 kJ/mol(≈1.3 块标准误)、λ 占比近均匀、干湿跨越 91 次;同预算纯在线 IBS 误差 6.4 kJ/mol、跨越 1 次(`experiments/2026-11-17_online_v2/RESULTS.md`)。
+- v0.9(2026-11-18):§1.1 加 2 句用户原话;未确认节加第 14 条((λ,CV) 双重混合与隐坐标 toy);新增 `ibs_opes/online_v2_multi.py`、`ibs_opes/toy_v2_hidden.py`、`tests/ibs_opes/test_online_v2_multi.py`。改前留档 `.../orig/IBS_OPES_v2_CONSTRUCTION.pre_v0.9.md`。
+- v0.10(2026-11-18,用户:"你现在无聊就开始验证toy"):新增 `ibs_opes/frozen_v2.py`(冻结 → 生产 → 单一冻结生成势精确估计,chunk checkpoint 续跑)、`tests/ibs_opes/test_frozen_v2.py`(3/3)、`experiments/2026-11-17_sert_v2/sert_v2_frozen.py`(SERT 冻结生产,未运行)。toy:模块路径与 11-17 内联生产逐位一致,F_k 最大误差 0.75 kJ/mol ≈ 1.2 块标准误(`experiments/2026-11-18_frozen_v2/RESULTS.md`)。
