@@ -8152,6 +8152,8 @@ def _resume_cached_window_gate_status(
         "reason": reason,
         "segment_metadata_match": segment_metadata_match,
         "box_volume_match": box_volume_match,
+        # [2026-12-06 #149] 当前盒未知（None）时上面的门放行，但这不等于核过：如实标出来。
+        "box_volume_verified": current_box_volume_nm3 is not None,
         "stage_protocol_match": stage_protocol_match,
         "shape_ok": shape_ok,
         "lambdas_match": lambdas_match,

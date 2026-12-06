@@ -1660,6 +1660,11 @@ def _is_pme_u_kn_cache_compatible(
         # Keep accepting legacy metadata that still contains the old hash.
         meta.pop("code_sha256", None)
         expected.pop("code_sha256", None)
+        # [2026-12-06 #152] `runtime`（python / 内核 / openmm / pymbar 版本串）不是用户
+        # 输入：换节点内核串就变，原先会让缓存必失配、u_kn 白白重算并误报「不兼容」。
+        # 留在 meta 里作诊断，不参与比较。
+        meta.pop("runtime", None)
+        expected.pop("runtime", None)
         if coion_identity is not None and not isinstance(
             meta.get("coion_identity"), dict
         ):
@@ -3444,6 +3449,16 @@ _PREOPT_DERIVED_PATH_KEYS_ALL = (
     _PREOPT_DERIVED_PATH_KEYS + _PREOPT_DERIVED_PATH_KEYS_OPTIONAL
 )
 
+# 🔑 [2026-12-06 #153] 上表里**实际改变 pilot 测量**的键。
+# `stage2_refine_extra_points_per_segment` 是 `_refine_pilot_grid_in_steep_segments`
+# 在陡段里**真跑**的额外探针点数 ⟹ 它改的是 pilot 测到的 metric_g / dU/dλ，不是布点。
+# 原先归派生层：resume 改它时走「离线重算」，用旧 pilot（旧点数）重排布点、新值不生效，
+# 却把新指纹写回。仍留在上表（payload 照旧铺这个键 ⟹ 既有指纹逐位不变），
+# 只在两层拆分时归到采样层 ⟹ 改它 = 采样层失配 = 重跑 pilot。
+_PREOPT_PILOT_SAMPLING_KEYS = (
+    "stage2_refine_extra_points_per_segment",
+)
+
 STAGE2_UNIFORM_LAMBDA_PLACEMENT = "uniform_debug_repro_v1"
 
 
@@ -3633,6 +3648,7 @@ def _split_preopt_protocol_key(protocol_key):
         protocol_key = protocol_key["payload"]
     derived = {
         name: protocol_key.get(name) for name in _PREOPT_DERIVED_PATH_KEYS
+        if name not in _PREOPT_PILOT_SAMPLING_KEYS
     }
     # 可选派生键**只在指纹里真有**时才出现在 derived 里：没开复现模式的指纹
     # 拆出来的 derived 与本改动前逐字相同（不会凭空多一个 None 项）。
@@ -3646,6 +3662,8 @@ def _split_preopt_protocol_key(protocol_key):
         for key, value in protocol_key.items()
         if key not in _PREOPT_DERIVED_PATH_KEYS_ALL
     }
+    # 旧指纹可能没这个键：与派生层原先的 `.get()` 口径一致，缺失读成 None。
+    sampling.update({name: protocol_key.get(name) for name in _PREOPT_PILOT_SAMPLING_KEYS})
     sampling.setdefault("pilot_traversal", _LEGACY_PILOT_TRAVERSAL)
     if sampling.get("pilot_traversal") is None:
         sampling["pilot_traversal"] = _LEGACY_PILOT_TRAVERSAL
@@ -4887,6 +4905,10 @@ class ABFEPipeline:
             f"（末帧 {v_last:.4f}，{len(vols) - len(vols) // 2} 个 block；分子质心等比缩放 s={s:.6f}）"
         )
         return scaled, np.asarray(box_nm, dtype=np.float64) * s
+
+    def _production_box_volume_nm3(self) -> Optional[float]:
+        """当前（已提交）生产盒的体积，nm³。窗口 NVT 采样与 stage 1 都在这个盒上；没有盒 ⟹ None。"""
+        return _box_volume_nm3(getattr(self, "box_vectors", None))
 
     def _set_pre_equilibrated_state(self, positions_nm, box_nm, source: str) -> None:
         self.positions = [openmm.Vec3(*map(float, p)) for p in positions_nm] * unit.nanometer
@@ -9829,7 +9851,16 @@ class ABFEPipeline:
             raise RuntimeError(
                 f"[{stage_name}] 阶段 checkpoint 未通过硬不变量门：{_ckpt_reason}"
             )
+        # [2026-12-06 #149] 已提交生产盒：缓存记过且与当前盒不同 ⟹ 不复用（调用方按缓存失效处理，
+        # 回到窗口层，窗口层自己的盒体积门挡住旧盒窗口）。缓存没记（旧产物）⟹ 标未验证、照常复用。
+        _box_status = _production_box_volume_status(
+            result.get("production_box_volume_nm3"), self._production_box_volume_nm3())
+        if _box_status == "mismatch":
+            raise ValueError(
+                f"阶段 checkpoint 生产盒体积 {result.get('production_box_volume_nm3')!r} nm³ "
+                f"与当前 {self._production_box_volume_nm3()!r} nm³ 不同")
         checked = dict(result)
+        checked["production_box_volume_verified"] = _box_status == "match"
         self._assert_reusable_stage_cache_sane(stage_name, checked)
         return checked
 
@@ -17424,6 +17455,8 @@ class ABFEPipeline:
                 "charge_treatment": self.charge_treatment,
                 "co_alchemical_ion_runtime_identity": getattr(self, "_coion_runtime_identity", None),
                 "charge_transfer_reservoir_correction": getattr(self, "charge_transfer_reservoir_correction", None),
+                # [2026-12-06 #149] 离线分析回退据此校验窗口盒体积（不进任何协议指纹）。
+                "production_box_volume_nm3": self._production_box_volume_nm3(),
             }
             os.makedirs(self.checkpoint_dir, exist_ok=True)
             _atomic_write_json(os.path.join(self.checkpoint_dir, "analysis_context.json"),
@@ -17473,10 +17506,22 @@ class ABFEPipeline:
                             "拒绝直接复用，将重新校验/运行各阶段"
                         )
                     else:
-                        self._log(f"  {decoupling_scheme} 采样已完成，协议指纹一致，跳过")
-                        self.results["final"] = final
-                        self._log("  [OK] 已加载已有最终结果")
-                        return final
+                        # [2026-12-06 #149] 已提交生产盒：记过且不同 ⟹ 不早退（落到下面逐阶段校验）；
+                        # 没记（旧产物）⟹ 照常复用，标未验证。
+                        _final_box_status = _production_box_volume_status(
+                            final.get("production_box_volume_nm3"), self._production_box_volume_nm3())
+                        if _final_box_status == "mismatch":
+                            self._log(
+                                f"  [WARN] 已有 final_results.json 的生产盒体积 "
+                                f"{final.get('production_box_volume_nm3')!r} nm³ 与当前 "
+                                f"{self._production_box_volume_nm3()!r} nm³ 不同，拒绝直接复用，将重新校验/运行各阶段"
+                            )
+                        else:
+                            final["production_box_volume_verified"] = _final_box_status == "match"
+                            self._log(f"  {decoupling_scheme} 采样已完成，协议指纹一致，跳过")
+                            self.results["final"] = final
+                            self._log("  [OK] 已加载已有最终结果")
+                            return final
             else:
                 self._log("  [WARN] 状态标记为完成但未找到结果文件，重新运行采样")
         # Stage 0: 在完整复合物主线中显式计算 Boresch attachment A′→A。
@@ -18768,6 +18813,7 @@ class ABFEPipeline:
                     "decharging", stage1, stage1_states, _stage1_protocol_key,
                     optimized_lambdas_1, window_ranges_1,
                 )
+                stage1_save["production_box_volume_nm3"] = self._production_box_volume_nm3()  # #149
                 os.makedirs(self.checkpoint_dir, exist_ok=True)
                 with open(stage1_file, "w", encoding="utf-8") as f:
                     json.dump(stage1_save, f, indent=2)
@@ -19863,6 +19909,7 @@ class ABFEPipeline:
                         stage2_save["path_version"] = int(_cur_pv)
                 except Exception as _pv_err:  # noqa: BLE001 —— 盖不上就保持未核实（保守）
                     self._log(f"  [Stage 2] 缓存盖路径版本号失败：{_pv_err!r}（按未核实处理）")
+                stage2_save["production_box_volume_nm3"] = self._production_box_volume_nm3()  # #149
                 with open(stage2_file, "w", encoding="utf-8") as f:
                     json.dump(stage2_save, f, indent=2)
                 self._update_stage_status(
@@ -19903,6 +19950,7 @@ class ABFEPipeline:
             # --resume 时最上层的 "status==completed" 早退检查（见上面）无从校验，
             # 只能保守地拒绝复用——这里补写，就能在协议不变的情况下正常复用。
             final["protocol_key"] = _build_top_level_protocol_key()
+            final["production_box_volume_nm3"] = self._production_box_volume_nm3()  # #149
             with open(os.path.join(self.output_dir, "final_results.json"), "w", encoding="utf-8") as f:
                 json.dump(final, f, indent=2, cls=NumpyEncoder)
             self.results["final"] = final
@@ -20032,6 +20080,7 @@ class ABFEPipeline:
                 decoupling_scheme="single_lambda",
             )
             final["protocol_key"] = _build_top_level_protocol_key()
+            final["production_box_volume_nm3"] = self._production_box_volume_nm3()  # #149
             with open(os.path.join(self.output_dir, "final_results.json"), "w", encoding="utf-8") as f:
                 json.dump(final, f, indent=2, cls=NumpyEncoder)
             self.results["final"] = final
@@ -20152,6 +20201,7 @@ class ABFEPipeline:
                 sampling, correction, system=self.system, decoupling_scheme="2d_diagonal"
             )
             final["protocol_key"] = _build_top_level_protocol_key()
+            final["production_box_volume_nm3"] = self._production_box_volume_nm3()  # #149
             with open(os.path.join(self.output_dir, "final_results.json"), "w", encoding="utf-8") as f:
                 json.dump(final, f, indent=2, cls=NumpyEncoder)
             self.results["final"] = final
@@ -20336,6 +20386,7 @@ class ABFEPipeline:
                 sampling, correction, system=self.system, decoupling_scheme="2d_geodesic"
             )
             final["protocol_key"] = _build_top_level_protocol_key()
+            final["production_box_volume_nm3"] = self._production_box_volume_nm3()  # #149
             with open(os.path.join(self.output_dir, "final_results.json"), "w", encoding="utf-8") as f:
                 json.dump(final, f, indent=2, cls=NumpyEncoder)
             self.results["final"] = final

@@ -5446,6 +5446,24 @@ def _resolve_production_qualification_from_sources(*sources: Dict) -> Dict:
     return dict(expected)
 
 
+def _committed_production_box_volume_nm3(base_dir, expected_context) -> Optional[float]:
+    """离线分析用的已提交生产盒体积（nm³）。
+
+    先读 analysis_context 里记的（2026-12-06 起写入）；旧 run 没有就读预平衡末态
+    `checkpoints/pre_equil_final_state.npz` 的盒（NVT 再平衡不改盒，生产窗口就在它上面采）；
+    都没有 ⟹ None（不猜）。
+    """
+    recorded = (expected_context or {}).get("production_box_volume_nm3")
+    if recorded is not None:
+        return float(recorded)
+    path = os.path.join(base_dir, "checkpoints", ABFEPipeline.PRE_EQUILIBRATION_FINAL_STATE_FILENAME)
+    try:
+        with np.load(path) as data:
+            return float(abs(np.linalg.det(np.asarray(data["box_nm"], dtype=np.float64))))
+    except Exception:  # noqa: BLE001 —— 没有 / 读不动 ⟹ 未验证
+        return None
+
+
 def _analyze_dual_leg_artifacts(base_dir, temperature, *, expected_context=None):
     """Read-only recovery through the same stage/window contracts as production."""
     import inspect
@@ -5520,6 +5538,8 @@ def _analyze_dual_leg_artifacts(base_dir, temperature, *, expected_context=None)
                 effective_target_steps=int(config["n_steps_per_window"]),
                 current_coion_identity=expected_context.get("co_alchemical_ion_runtime_identity"),
                 current_stage_protocol_key=expected_key,
+                # [2026-12-06 #149] 期望生产盒体积取自持久化的已提交状态；拿不到 ⟹ None（窗口门标未验证）。
+                current_box_volume_nm3=_committed_production_box_volume_nm3(base_dir, expected_context),
             )
             # 🔑 [2026-09-22] 独立端点段**默认关闭**（abfe_pipeline.py 的
             # `_independent_endpoint_enabled`，2026-09-02 决定）。这里以前无条件排掉

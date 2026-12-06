@@ -63,8 +63,10 @@ def test_legacy_cache_reads_as_legacy_traversal_and_unknown_derived():
 
     assert sampling["pilot_traversal"] == ap._LEGACY_PILOT_TRAVERSAL
     assert sampling["potential_type"] == "softcore"
-    assert set(derived) == set(ap._PREOPT_DERIVED_PATH_KEYS)
+    # 2026-12-06 #153：真改 pilot 测量的键归采样层（缺失同样读成 None）。
+    assert set(derived) == set(ap._PREOPT_DERIVED_PATH_KEYS) - set(ap._PREOPT_PILOT_SAMPLING_KEYS)
     assert all(value is None for value in derived.values())
+    assert all(sampling[name] is None for name in ap._PREOPT_PILOT_SAMPLING_KEYS)
 
 
 def test_legacy_cache_fails_the_sampling_layer_because_traversal_really_changed():
