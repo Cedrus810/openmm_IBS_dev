@@ -34,6 +34,8 @@ def _ev(**kw):
         anchor_f_k_kJ=[0.0, 2.0, 4.0, 6.0, 8.0, 10.0], trust_radius_kJ=3.0 * KT,
     )
     base.update(kw)
+    # 2026-12-06 #148：补段中心读实际采样态 F_k；这些合成证据里两者取同值。
+    base.setdefault("merged_sampling_f_k_kJ", list(base["merged_f_k_kJ"]))
     return sr.WindowEvidence(**base)
 
 

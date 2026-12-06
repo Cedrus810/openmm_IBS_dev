@@ -5,8 +5,9 @@ OpenMM、不碰磁盘**的决策与数值：倾斜、信赖域投影、段间 ja
 `plan_next_round`。执行（开段、采样、合并求解）在 pipeline 里，不在这里。
 
 约定（与 `ibs_engine` 一致）：
-  · f_k 单位 kJ/mol，IBS 混合里态 k 的平衡占据 ∝ exp[(f_k − F_k)/kT] ⟹ f_k = F_k + 常数
-    时占据平坦。f 只差一个整体常数（规范自由），所以投影、倾斜都只看**相对**量。
+  · f_k 单位 kJ/mol，IBS 混合里态 k 的平衡占据 ∝ exp[(f_k − F_k^samp)/kT] ⟹ f_k = F_k^samp + 常数
+    时占据平坦。F_k^samp 是**实际采样态**（sampling_states）的自由能，不是含 LJ 尾项的目标态
+    自由能（2026-12-06 #148）。f 只差一个整体常数（规范自由），所以投影、倾斜都只看**相对**量。
   · 倾斜符号：sign > 0 抬首态（窗口里 λ 最大的那个态），sign < 0 抬末态。
     与 `ibs_engine.repro_fk_tilt` 同一形状：首态 +Δ/2、末态 −Δ/2，中间线性。
 
@@ -188,6 +189,9 @@ class WindowEvidence:
     loo_min_state_ess: Optional[List[float]] = None
     #: 第一轮三段各自对每个态贡献的有效样本（段 × 态）。只用于病因标签，不参与计划。
     first_round_segment_state_ess: Optional[List[List[float]]] = None
+    #: [2026-12-06 #148] 实际采样态（sampling_states）的合并逐态 F_k，补段中心用它。
+    #: `merged_f_k_kJ` 是目标态（含逐态 LJ 尾项）的 F_k，只作报告 / 诊断。
+    merged_sampling_f_k_kJ: Optional[List[float]] = None
 
     @property
     def sigma_jk_kJ(self) -> Optional[float]:
@@ -317,8 +321,17 @@ def sigma_window_kJ(ev: WindowEvidence, split_half_sigma_kJ: Optional[float] = N
 
 
 def _next_center(ev: WindowEvidence, trust_min_ess: float) -> Tuple[List[float], str]:
-    """补段的中心：合并 MBAR 的 F_k；证据弱（最小逐态 ESS < trust_min_ess）且不含 λ=0 时投影回信赖域。"""
-    f = np.asarray(ev.merged_f_k_kJ, dtype=np.float64).ravel()
+    """补段的中心：**实际采样态**的合并 F_k；证据弱（最小逐态 ESS < trust_min_ess）且不含 λ=0 时投影回信赖域。
+
+    [2026-12-06 #148] 原先用 `merged_f_k_kJ`（目标态，含逐态 LJ 尾项 c_k）：IBS 混合的分量占比
+    ∝ exp[(f_k − F_k^samp)/kT]，F_k^phys = F_k^samp + c_k ⟹ 每个补段等于带 c_k 的倾斜
+    （真机每窗首末差 1.2–1.3 kT）。信赖域的锚点来自 pilot 的采样能量，同样应和采样态比。
+    """
+    if ev.merged_sampling_f_k_kJ is None:
+        raise ValueError("补段中心需要 merged_sampling_f_k_kJ（实际采样态自由能），证据里没有")
+    f = np.asarray(ev.merged_sampling_f_k_kJ, dtype=np.float64).ravel()
+    if f.size != len(ev.lambdas_vdw) or not np.all(np.isfinite(f)):
+        raise ValueError("采样态自由能长度与窗口态数不符或含非有限值，不能规划补段中心")
     weak = float(np.min(ev.state_ess)) < float(trust_min_ess)
     if (weak and ev.anchor_f_k_kJ is not None and ev.trust_radius_kJ is not None
             and not window_touches_zero(ev.lambdas_vdw)):
@@ -349,7 +362,7 @@ def plan_next_round(
          max(2σ_MBAR, σ_tol) ⟹ σ_jk ∈ (σ_tol, 2σ_MBAR] 的窗口标 PROVISIONAL 却永远不补。
          理由只用来区分两种情况：超过 2σ_MBAR = 段间不一致，否则 = 精度没到。）
       3. 都不命中 ⟹ 该窗完成。
-    命中任一条，**动作都一样**（09-25 定，数据见设计 §11.3）：不倾斜、中心 = 合并 MBAR 的 F_k
+    命中任一条，**动作都一样**（09-25 定，数据见设计 §11.3）：不倾斜、中心 = 实际采样态的合并 F_k
     （证据弱且不含 λ=0 时投影回信赖域）、换一个没用过的种子 id。倾斜只在第一轮用。
     达到轮数上限返回空表。
     """

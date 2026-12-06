@@ -1484,6 +1484,59 @@ def _collect_pipeline_provenance(
     }
 
 
+# 🔑 [2026-12-06 #149 / ACCURACY-1003 A5] 已提交生产盒的体积核对（stage / final 缓存早退用）。
+# 不进任何协议指纹（进了就会让全部既有缓存失配）；作为单独字段写进 stage 缓存、
+# final_results.json 与 analysis_context.json，复用前和当前盒比。
+# 返回 "match" / "mismatch" / "unverified"（任一侧没有记录 ⟹ 未验证，照常复用并标出来）。
+PRODUCTION_BOX_VOLUME_REL_TOL = 1e-9  # 与窗口层盒体积门同一容差（ibs_engine `box_volume_match`）
+
+
+def _production_box_volume_status(recorded, current) -> str:
+    if recorded is None or current is None:
+        return "unverified"
+    return "match" if math.isclose(float(recorded), float(current),
+                                   rel_tol=PRODUCTION_BOX_VOLUME_REL_TOL) else "mismatch"
+
+
+def _box_volume_nm3(box) -> Optional[float]:
+    if box is None:
+        return None
+    try:
+        arr = np.asarray([v.value_in_unit(unit.nanometer) for v in box], dtype=np.float64)
+    except AttributeError:
+        arr = np.asarray(box, dtype=np.float64)
+    return float(abs(np.linalg.det(arr)))
+
+
+def _stage_sampling_identity_sha256(stage_protocol_key) -> Optional[str]:
+    """vanishing 窗口采样身份（`_stage_window_sampling_identity`：剔掉预算/门槛/路径形状）的 sha256。
+    来源是用户输入派生的协议指纹，不是自产产物。"""
+    if stage_protocol_key is None:
+        return None
+    ident = _stage_window_sampling_identity(stage_protocol_key)
+    return hashlib.sha256(json.dumps(ident, sort_keys=True, default=str).encode("utf-8")).hexdigest()
+
+
+def _stage2_rounds_identity(pipeline) -> Dict[str, Any]:
+    """[2026-12-06 #146 / ACCURACY-1003 A1] 账本绑定的身份：vanishing 采样协议 + 已提交生产盒。"""
+    key = (getattr(pipeline, "_analysis_stage_protocols", None) or {}).get("vanishing")
+    return {
+        "stage_sampling_identity_sha256": _stage_sampling_identity_sha256(key),
+        "production_box_volume_nm3": _box_volume_nm3(getattr(pipeline, "box_vectors", None)),
+    }
+
+
+def _stage2_rounds_identity_status(recorded: Dict[str, Any], current: Dict[str, Any]) -> str:
+    """"match" / "mismatch" / "unverified"：任一项两侧都有且不同 ⟹ mismatch；有缺 ⟹ unverified。"""
+    a, b = recorded.get("stage_sampling_identity_sha256"), current.get("stage_sampling_identity_sha256")
+    sha = "unverified" if a is None or b is None else ("match" if a == b else "mismatch")
+    box = _production_box_volume_status(recorded.get("production_box_volume_nm3"),
+                                        current.get("production_box_volume_nm3"))
+    if "mismatch" in (sha, box):
+        return "mismatch"
+    return "match" if (sha, box) == ("match", "match") else "unverified"
+
+
 def _pme_u_kn_meta_payload(
     n_states: int,
     lambdas_coul: List[float],
@@ -14821,12 +14874,45 @@ class ABFEPipeline:
                 raise RuntimeError(
                     "stage2 轮次账本记录的布局（λ 表 / 分窗）与当前不同 ⟹ 旧段不能续用。"
                     f"要重来请先移走 {path} 及对应段目录。")
+            # [2026-12-06 #146] 账本绑定的采样协议 + 已提交生产盒。不同 ⟹ 与布局不同同一处理；
+            # 旧账本没记 ⟹ 标未验证，**不**把当前身份补写进去（不给旧段重贴指纹）。
+            if "sampling_identity" in ledger:
+                if _stage2_rounds_identity_status(
+                        ledger["sampling_identity"], _stage2_rounds_identity(self)) == "mismatch":
+                    raise RuntimeError(
+                        "stage2 轮次账本记录的采样协议 / 生产盒与当前不同（温度、Boresch、softcore、接力、"
+                        f"盒等）⟹ 旧段不能续用。要重来请新开输出目录，或先移走 {path} 及对应段目录。")
+            else:
+                ledger["sampling_identity_status"] = "unverified_legacy"
             return path, ledger
         return path, {
             "protocol_version": self._STAGE2_ROUNDS_LEDGER_VERSION,
             "layout": layout,
+            "sampling_identity": _stage2_rounds_identity(self),
             "rounds": [],
         }
+
+    def _stage2_rounds_check_segment_identity(self, stage_dir, checkpoint_dir, window_idx, segment_index):
+        """[2026-12-06 #146] 段产物自己记的采样协议 / 盒（convergence json）与当前比；不同 ⟹ 拒绝混用。
+
+        证据重算与 finalize 合并加载前都调用。段产物没记（旧产物 / 合成测试）⟹ 不判（未验证）。
+        """
+        out_dir, _ = self._stage2_segment_dirs(stage_dir, checkpoint_dir, segment_index)
+        path = os.path.join(out_dir, f"dual_window_{int(window_idx)}_vdw_convergence.json")
+        if not os.path.isfile(path):
+            return "unverified"
+        with open(path, "r", encoding="utf-8") as fh:
+            conv = json.load(fh)
+        recorded = {
+            "stage_sampling_identity_sha256": _stage_sampling_identity_sha256(conv.get("stage_protocol_key")),
+            "production_box_volume_nm3": conv.get("lj_tail_lrc_box_volume_nm3"),
+        }
+        status = _stage2_rounds_identity_status(recorded, _stage2_rounds_identity(self))
+        if status == "mismatch":
+            raise RuntimeError(
+                f"[stage2 轮次] 段 {segment_index} 窗口 {window_idx} 的采样协议 / 生产盒与当前不同 ⟹ "
+                f"拒绝混进当前结果（{path}）。要重来请新开输出目录。")
+        return status
 
     @staticmethod
     def _stage2_rounds_ledger_save(path, ledger):
@@ -15003,8 +15089,15 @@ class ABFEPipeline:
 
             # ---- 逐窗证据（全部轮、全部 SAMPLED 段）----
             # 已落账的证据直接用，不重算（设计 §12.10 B3：都有了就按有了算）。
+            # [2026-12-06 #148] 例外：证据缺 `merged_sampling_f_k_kJ`（evidence v1 写的）⟹ 从同一批
+            # 段产物重算一次（只用 CPU）。旧字段数值不变，补段中心才有实际采样态的 F_k 可用。
             all_specs = [(r["round"], s, r["status"].get(f"{s['segment']}:{s['window']}", {}).get("state"))
                          for r in ledger["rounds"] for s in r["specs"]]
+            _old_ev = rnd.get("evidence")
+            if _old_ev is not None and any(
+                    isinstance(v, dict) and "merged_sampling_f_k_kJ" not in v for v in _old_ev.values()):
+                self._log(f"  [stage2 轮次] 第 {rnd['round']} 轮证据缺采样态 F_k（旧版证据）⟹ 从段产物重算。")
+                rnd["evidence"] = None
             if rnd.get("evidence") is None:
                 evidence = {}
                 for w, (a, b) in enumerate(ranges):
@@ -15012,6 +15105,8 @@ class ABFEPipeline:
                     if not mine:
                         evidence[str(w)] = None
                         continue
+                    for _, s in mine:
+                        self._stage2_rounds_check_segment_identity(stage_dir, ckpt, w, s["segment"])  # #146
                     arrays = [self._stage2_rounds_load_window(stage_dir, ckpt, w, s["segment"])
                               for _, s in mine]
                     for (_, s), (_, _, f_used) in zip(mine, arrays):
@@ -15042,6 +15137,7 @@ class ABFEPipeline:
                                     for x in nums["loo_delta_f_kJ"]],
                     n_independent_seeds=len(nums["segments"]),
                     merged_f_k_kJ=nums["merged_f_k_kJ"],
+                    merged_sampling_f_k_kJ=nums["merged_sampling_f_k_kJ"],
                     anchor_f_k_kJ=anchors[w], trust_radius_kJ=radii[w],
                     delta_f_finite=bool(nums["delta_f_finite"]),
                     loo_min_state_ess=nums["loo_min_state_ess"],
@@ -15076,6 +15172,8 @@ class ABFEPipeline:
             ledger["rounds"].append({
                 "round": int(rnd["round"]) + 1,
                 "thresholds": dict(rnd.get("thresholds") or {}),
+                # [2026-12-06 #148] 本轮补段中心的定义。旧账本里没有这个键的轮 = 目标态 F_k（含尾项）。
+                "center_f_k_definition": "sampling_states_merged_f_k",
                 "specs": [self._stage2_spec_to_dict(s, seg_next, kt) for s in nxt],
                 "status": {},
             })
@@ -15113,6 +15211,10 @@ class ABFEPipeline:
             }
             return _finalize_stage_with_indeterminate(
                 result, [{"window_idx": w, "incomplete_reason": "no_sampled_segment"} for w in no_data])
+        # [2026-12-06 #146] 合并加载前逐个核对 SAMPLED 段的采样协议 / 盒。
+        for s, st in all_specs:
+            if st == "SAMPLED":
+                self._stage2_rounds_check_segment_identity(stage_dir, ckpt, int(s["window"]), int(s["segment"]))
         dirs = [self._stage2_segment_dirs(stage_dir, ckpt, n) for n in segs]
         excluded = {}
         for n, (d, _) in zip(segs, dirs):
@@ -15132,7 +15234,10 @@ class ABFEPipeline:
             raise RuntimeError(f"[stage2 轮次] 全路径合并求解失败：error={merged['error']}")
         self._populate_stage_diagnostics(merged)
         diag = merged.get("diagnostics") or {}
-        chain = {int(c["window_index"]): c for c in (diag.get("covariance_chain_segments") or [])}
+        # [2026-12-06 #150] 按**物理**窗口号建表：`window_index` 是 local_results 的位置下标，
+        # 有窗口被跳过时与下面按物理窗口号 w 取值错位（σ 移到下一窗、后面的窗漏加 jackknife 增量）。
+        from ibs_engine import _segment_physical_window
+        chain = {_segment_physical_window(c): c for c in (diag.get("covariance_chain_segments") or [])}
         extra_var = 0.0
         per_window = {}
         for w in range(len(ranges)):

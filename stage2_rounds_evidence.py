@@ -21,7 +21,7 @@ import numpy as np
 
 import multi_segment_analysis as msa
 
-STAGE2_ROUNDS_EVIDENCE_PROTOCOL_VERSION = 1
+STAGE2_ROUNDS_EVIDENCE_PROTOCOL_VERSION = 2  # 2026-12-06 #148：加 merged_sampling_f_k_kJ
 #: 单段窗口的 jackknife 把这一段按时间切成几块（09-25，溶剂腿第一轮只跑一段，设计 §11.5）。
 WITHIN_SEGMENT_BLOCKS = 3
 
@@ -56,6 +56,13 @@ def solve_window(
     w = np.exp(logw - log_norm[:, None])
     f_k = -float(kt) * log_norm
     f_k = f_k - f_k[0]
+    # [2026-12-06 #148] 实际采样态的逐态自由能：同一批帧、同一个混合分母 D_n，换成
+    # sampling_states 能量求。纯尾项时严格等于 f_k − c_k；开 outer 时残差是构型相关的，
+    # 不能拿 target − sampling 当常数猜，所以直接算。
+    sampling_u = np.hstack([np.asarray(t, dtype=np.float64) for t in sampling_by_segment])
+    sampling_f = -float(kt) * _logsumexp(
+        -sampling_u / float(kt) - np.asarray(res["log_D"], dtype=np.float64)[None, :], axis=1)
+    sampling_f = sampling_f - sampling_f[0]
     ess = 1.0 / np.sum(w ** 2, axis=1)
     top1 = max(_top1pct(w[i]) for i in range(k))
     d_f = np.asarray(res["target_delta_f_kJ_mol"], dtype=np.float64)
@@ -64,6 +71,7 @@ def solve_window(
         "delta_f_kJ": float(d_f[0, k - 1]),
         "sigma_mbar_kJ": float(dd_f[0, k - 1]),
         "f_k_kJ": [float(x) for x in f_k],
+        "sampling_f_k_kJ": [float(x) for x in sampling_f],
         "state_ess": [float(x) for x in ess],
         "top1pct_weight": float(top1),
         "weights": w,
@@ -141,6 +149,7 @@ def window_evidence_numbers(
         "delta_f_kJ": full["delta_f_kJ"],
         "sigma_mbar_all_frames_kJ": full["sigma_mbar_kJ"],
         "merged_f_k_kJ": full["f_k_kJ"],
+        "merged_sampling_f_k_kJ": full["sampling_f_k_kJ"],
         "state_ess": full["state_ess"],
         "top1pct_weight": full["top1pct_weight"],
         "loo_delta_f_kJ": loo_df,

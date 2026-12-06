@@ -117,6 +117,7 @@ class _Stub:
     _stage2_spec_to_dict = staticmethod(ap.ABFEPipeline._stage2_spec_to_dict)
     _stage2_rounds_ledger_load = ap.ABFEPipeline._stage2_rounds_ledger_load
     _stage2_rounds_load_window = ap.ABFEPipeline._stage2_rounds_load_window
+    _stage2_rounds_check_segment_identity = ap.ABFEPipeline._stage2_rounds_check_segment_identity
     _run_stage2_rounds = ap.ABFEPipeline._run_stage2_rounds
 
     def __init__(self, tmp, leg="complex"):
@@ -342,6 +343,38 @@ def test_finalize_replaces_window_sigma_and_flags_untrusted(tmp_path):
     assert res["analysis_mode"] == "stage2_lcr_rounds_v1" and res["results_untrusted"] is True
     assert res["total_error"] == pytest.approx(np.sqrt(1.0 + 2.0 ** 2 - 0.5 ** 2))
     assert res["stage2_rounds"]["sigma_window"]["0"]["sigma_window_kJ"] == pytest.approx(2.0)
+
+
+def test_finalize_matches_sigma_by_physical_window_when_a_window_is_skipped(tmp_path):
+    """#150（2026-12-06）：w0 去相关后被跳过 ⟹ chain 的 window_index 是局部下标 0/1，
+    物理窗口是 1/2（source_window_index）。σ 必须按物理窗口配，不能整体错一位。"""
+    class Fin(_Stub):
+        _stage2_rounds_finalize = ap.ABFEPipeline._stage2_rounds_finalize
+
+        def _load_ibs_window_outputs_merged(self, *a, **k):
+            return []
+
+        def _solve_stage_with_config_gates(self, **k):
+            return {"total_delta_G": 10.0, "total_error": 1.0, "diagnostics": {
+                "covariance_chain_segments": [
+                    {"window_index": 0, "source_window_index": 1, "uncertainty_kJ_mol": 0.5},
+                    {"window_index": 1, "source_window_index": 2, "uncertainty_kJ_mol": 0.7}]}}
+
+        @staticmethod
+        def _populate_stage_diagnostics(r):
+            return r
+    ledger = {"rounds": [{"round": 1, "specs": [
+        {"window": w, "segment": s} for w in range(3) for s in (1, 2, 3)],
+        "status": {f"{s}:{w}": {"state": "SAMPLED"} for w in range(3) for s in (1, 2, 3)},
+        "evidence": {"0": {"sigma_jk_kJ": 1.0}, "1": {"sigma_jk_kJ": 2.0}, "2": {"sigma_jk_kJ": None}},
+        "labels": {str(w): ["CONVERGED", []] for w in range(3)}}]}
+    stub = Fin(tmp_path)
+    res = stub._stage2_rounds_finalize(ledger, "L", LAM, RANGES, "d", stub.checkpoint_dir, KT, {})
+    sw = res["stage2_rounds"]["sigma_window"]
+    assert np.isnan(sw["0"]["sigma_chain_kJ"])
+    assert sw["1"]["sigma_chain_kJ"] == pytest.approx(0.5) and sw["1"]["sigma_window_kJ"] == pytest.approx(2.0)
+    assert sw["2"]["sigma_chain_kJ"] == pytest.approx(0.7) and sw["2"]["sigma_window_kJ"] == pytest.approx(0.7)
+    assert res["total_error"] == pytest.approx(np.sqrt(1.0 + 2.0 ** 2 - 0.5 ** 2))
 
 
 def test_finalize_without_data_for_a_window_produces_no_delta_g(tmp_path):
