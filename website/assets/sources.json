@@ -1,68 +1,131 @@
 {
-  "review_date": "2026-11-01",
+  "review_date": "2026-11-15",
   "manuscript": "paper/AIBS_Manuscript_MainText.md",
-  "manuscript_sha256": "f753ae22d913cee992f756ab9588c7e97ad1ffa599889607913a40654b16e211",
+  "manuscript_sha256": "e727398a7c3c6d1aa522c1224f29cd695b0d6b3b5b0881ef664f6af140973ef3",
   "scope": "local preview only",
   "assets": [
     {
       "kind": "manuscript-figure",
       "figure": 1,
       "description": "Figure 1: AIBS window layout and segment workflow",
-      "source": "paper/manuscript_data/cpl_format_20261022/figures/Figure_1.png",
+      "source": "paper/manuscript_data/figures_20261109/Figure_1.png",
       "target": "assets/figures/figure-01.png",
-      "sha256": "7c121c8de26e0f42884bd15c341b9cb098aa6608b254b9c4053b908000a983c0",
+      "sha256": "65c96f28ae6d1213d488db75cf1cf90f23e431fe859077e6602eaf760db6aa54",
       "status": "local review copy; public release not yet established"
     },
     {
       "kind": "manuscript-figure",
       "figure": 2,
-      "description": "Figure 2: Deletion sensitivity and weight concentration",
-      "source": "paper/manuscript_data/cpl_format_20261022/figures/Figure_2.png",
+      "description": "Figure 2: Reference agreement and repeat SD",
+      "source": "paper/manuscript_data/figures_20261109/Figure_2.png",
       "target": "assets/figures/figure-02.png",
-      "sha256": "d3ed180e68eff7aeff5b1284af5199e8335436f7ac83625a90c57a3083a2b5d1",
+      "sha256": "cfdf5cb15b62f5dfce17b3b9fc7c3cadce0eab6925091457e0a07998c66d6e19",
       "status": "local review copy; public release not yet established"
     },
     {
       "kind": "manuscript-figure",
       "figure": 3,
-      "description": "Figure 3: First-round deletion flags and disagreement across preparations",
-      "source": "paper/manuscript_data/diagnostic_scatter_20261030/Figure_3.png",
+      "description": "Figure 3: OpenFE block statistics",
+      "source": "paper/manuscript_data/figures_20261109/Figure_3.png",
       "target": "assets/figures/figure-03.png",
-      "sha256": "303fd56ac723551986ffb4d331ae8f42f9079973ea1780d28de7ac4ae2d16524",
+      "sha256": "46a369118f58e4b11cdbfc581e80fdeaed51de8a1203d4bcb61c8b6ed6a72d62",
       "status": "local review copy; public release not yet established"
     },
     {
       "kind": "manuscript-figure",
       "figure": 4,
-      "description": "Figure 4: IBS and AIBS minimum state ESS",
-      "source": "paper/manuscript_data/cpl_format_20261022/figures/Figure_3.png",
+      "description": "Figure 4: Component repeat SDs with IBS",
+      "source": "paper/manuscript_data/figures_20261109/Figure_4.png",
       "target": "assets/figures/figure-04.png",
-      "sha256": "43b422945b4f99278243d6cc6b251af604bb3d81fa01817264159e16478bf1b2",
+      "sha256": "368c3292ec57b88f243e1ae2670c75e81b18fffb17602209ed40b63edd47885b",
       "status": "local review copy; public release not yet established"
     },
     {
       "kind": "manuscript-figure",
       "figure": 5,
-      "description": "Figure 5: Reference agreement and repeat SD",
-      "source": "paper/manuscript_data/cvdw2ns_revision_20261028/figures/Figure_4.png",
+      "description": "Figure 5: vdW window repeat SDs with IBS",
+      "source": "paper/manuscript_data/figures_20261109/Figure_5.png",
       "target": "assets/figures/figure-05.png",
-      "sha256": "f2e018e622a40c9aa75dd5128010529c9c0c262970e80b019d9ddf2e3c202564",
+      "sha256": "0184615e327c0d714574ce56bf80cedfa72d2ecde89c5817fee98513d349ca70",
       "status": "local review copy; public release not yet established"
     },
     {
       "kind": "manuscript-figure",
       "figure": 6,
-      "description": "Figure 6: Component repeat SDs and longer segments",
-      "source": "paper/manuscript_data/cvdw2ns_revision_20261028/figures/Figure_5.png",
+      "description": "Figure 6: IBS state ESS and weight collapse",
+      "source": "paper/manuscript_data/figures_20261109/Figure_6.png",
       "target": "assets/figures/figure-06.png",
-      "sha256": "7573aafb2e625724d377f48b2395202cdbba7db686f36cc46d06cb52c4c652df",
+      "sha256": "f3f664843ad409e36021e32a589611844f626d21bd17bd08f48efa52209b3f7a",
+      "status": "local review copy; public release not yet established"
+    },
+    {
+      "kind": "manuscript-figure",
+      "figure": 7,
+      "description": "Figure 7: Structural markers of the three configurational traps",
+      "source": "paper/manuscript_data/figures_20261109/Figure_7.png",
+      "target": "assets/figures/figure-07.png",
+      "sha256": "f8b4f79cefd11de8b3da74e54eb2abc38154c87750cd1fd70a368b24a93412ff",
+      "status": "local review copy; public release not yet established"
+    },
+    {
+      "kind": "manuscript-figure",
+      "figure": 8,
+      "description": "Figure 8: HSP90-25 w3 hydration",
+      "source": "paper/manuscript_data/figures_20261109/Figure_8.png",
+      "target": "assets/figures/figure-08.png",
+      "sha256": "593db4d8b1bea1507d9fb39af34fe73a13a82c19c46db0f56f6a75991d390966",
+      "status": "local review copy; public release not yet established"
+    },
+    {
+      "kind": "manuscript-figure",
+      "figure": 9,
+      "description": "Figure 9: λ = 0.4 multistart OPES",
+      "source": "paper/manuscript_data/figures_20261109/Figure_9.png",
+      "target": "assets/figures/figure-09.png",
+      "sha256": "a7d62b152ae79537693b1c60821793893e2478389e148a1e6f39b2e3210c19fc",
+      "status": "local review copy; public release not yet established"
+    },
+    {
+      "kind": "manuscript-figure",
+      "figure": 10,
+      "description": "Figure 10: OPES along the slow variables",
+      "source": "paper/manuscript_data/figures_20261109/Figure_10.png",
+      "target": "assets/figures/figure-10.png",
+      "sha256": "b355b8973753a348dc2dd70d59aa0da2d99b19611451f7b514749b77d4cc83c0",
+      "status": "local review copy; public release not yet established"
+    },
+    {
+      "kind": "manuscript-figure",
+      "figure": 11,
+      "description": "Figure 11: First-round deletion flags and disagreement across repeats",
+      "source": "paper/manuscript_data/figures_20261109/Figure_11.png",
+      "target": "assets/figures/figure-11.png",
+      "sha256": "0bf5c9b2dcb627dad68fd47b7ffddb292f6f5663b692a299396d5fdbb972d9fc",
+      "status": "local review copy; public release not yet established"
+    },
+    {
+      "kind": "manuscript-figure",
+      "figure": 12,
+      "description": "Figure 12: Deletion sensitivity and weight concentration",
+      "source": "paper/manuscript_data/figures_20261109/Figure_12.png",
+      "target": "assets/figures/figure-12.png",
+      "sha256": "103a58672d767dc826b33dc1dc5dbca9661590ac750ede3689314b1fe1be47f3",
+      "status": "local review copy; public release not yet established"
+    },
+    {
+      "kind": "manuscript-figure",
+      "figure": 13,
+      "description": "Figure 13: Deletion examples",
+      "source": "paper/manuscript_data/figures_20261109/Figure_13.png",
+      "target": "assets/figures/figure-13.png",
+      "sha256": "ba248d1901597d18706940f842db97727d869538983211e8257bbed2626c5bde",
       "status": "local review copy; public release not yet established"
     },
     {
       "kind": "source-document",
       "source": "README.md",
       "target": "assets/downloads/README.md",
-      "sha256": "3bbd53c5f3a390bb42304afdf5612cfd3cdf8be9535f8e29edc57112c79625dc",
+      "sha256": "ae98d4aecdbb155490ee162fe82480ee642f081779131873e228da79094eee27",
       "note": "Unmodified repository document; relative links inside the download refer to the source tree."
     },
     {
@@ -131,15 +194,22 @@
     {
       "kind": "bibliography-subset",
       "source": "paper/AIBS_references.bib",
-      "source_sha256": "e4d961d011aa0cc04c9ecba929661c56e883740bb622dd5497e9ddbdf2584f6d",
+      "source_sha256": "87b082db223c0ab560c8635615dff4f0646aabe4c23c6d4ca9c73ee8d9626fa1",
       "target": "assets/references.bib",
-      "sha256": "7168822b2e835f9869a8eb513053c5ec41702605a02e9343eacee9b3db5472f9",
+      "sha256": "bfc2c0e43ffe3acd2129f7a01bdbc7921dc98a77f1346f7b827af767abf7775f",
       "keys": [
         "Boresch2003Restraints",
         "Beutler1994SoftCore",
         "Shirts2008MBAR",
         "Alibay2022FragmentOptimization",
-        "Lin2026IBS"
+        "Lin2026IBS",
+        "Fukunishi2002HREX",
+        "Baumann2026OpenFEBenchmark",
+        "Invernizzi2020OPES",
+        "Flyvbjerg1989Blocking",
+        "Ross2020GCMC",
+        "Bergazin2021WaterNCMC",
+        "Wang2011REST2"
       ]
     },
     {

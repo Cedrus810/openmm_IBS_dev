@@ -102,7 +102,7 @@ checks passed throughout yet deletion sensitivity rose from 1.284 to 1.461 kcal/
 segments were added while the MBAR standard error fell, ending 39.8× the standard
 error; in another repeat, one re-centered segment cut deletion sensitivity from 1.41 to
 0.33 kcal/mol while the pooled estimate moved only 0.068 kcal/mol (manuscript §3.1;
-the benchmark-scale view is on the [Results](results.html#what-the-diagnostics-found)
+the benchmark-scale view is on the [Results](results.html#what-single-run-diagnostics-can-and-cannot-do)
 page).
 Deletion thresholds are configurable; the ESS and top-1% thresholds are fixed in
 `stage2_rounds.py` / `stage2_rounds_evidence.py`.
@@ -165,12 +165,30 @@ Four quantities are reported separately — each answers a different question:
 |---|---|---|
 | **MBAR standard error** | Statistical error of the pooled estimate at the recorded potentials. | Asymptotic (`svd-ew`) covariance under the pinned PyMBAR 4.2.0 contract ([source notes](assets/downloads/methods.md)). |
 | **Split-half drift floor** | Is the standard error smaller than the drift seen between halves of the data? | Raises the reported σ; point estimate unchanged. |
-| **Deletion adjustment** | How much does the estimate depend on particular segments? | Raises σ where deletion sensitivity is large; the mechanism behind the 1.74 → 1.31 repeat-SD/σ ratio at 2 ns (manuscript Table 1; benchmark tables on the [Results](results.html#how-do-the-workflows-compare-and-at-what-cost) page). |
+| **Deletion adjustment** | How much does the estimate depend on particular segments? | Raises σ where deletion sensitivity is large; the mechanism behind the 1.74 → 1.31 repeat-SD/σ ratio at 2 ns (manuscript Table 1; benchmark tables on the [Results](results.html#repeat-scatter-exceeds-reported-errors) page). |
 | **Independent-repeat SD** | How much do *independently prepared* repeats disagree? | Reported separately; preparation differences (e.g. Boresch anchors) are beyond what within-run diagnostics can see (manuscript §4.3). |
 
 The first three quantities concern a single prepared run. Independent-repeat SD
 also reflects variation between preparations; a ratio near one alone is not a
 coverage-calibration result.
+
+## How the manuscript probes failures
+
+The manuscript uses AIBS as a controlled diagnostic framework rather than as a
+replacement for standard production protocols. Four probe families connect the
+sampling objects above to the origins of repeat scatter ([Results](results.html)):
+
+- **Window decomposition** — repeat SD per cycle term and per window (w0–w4)
+  localizes the scatter to one or two vdW windows per system, most often w3.
+- **Paired online-IBS runs** — continuous IBS trajectories from the same prepared
+  structures and at matched per-window budget isolate what fixed generators change:
+  λ-state support collapse (17 of 510 run-windows) versus configurational traps.
+- **Cross-restarts** — running one repeat's Hamiltonian from another repeat's
+  configuration tests whether a deviation travels with the Boresch geometry or with
+  the starting configuration.
+- **Enhanced sampling (OPES) and structural swaps** — biasing an identified slow
+  variable (pocket water count, a contact, a rotamer) tests whether it governs the
+  trap or merely marks it.
 
 ## Relation to the original IBS method
 
@@ -183,7 +201,10 @@ uses fixed production segments, explicit generator records, and controller diagn
    account for the potentials that produced the samples. MBAR's unbiasedness is an
    asymptotic property for equilibrium samples with sufficient support; freezing
    offsets alone does not make a finite, poorly equilibrated trajectory unbiased
-   [@Shirts2008MBAR].
+   [@Shirts2008MBAR]. Empirically, continuous offset adaptation can enter a feedback
+   loop with slow configurational relaxation and collapse state support; in the
+   benchmark, segmented sampling restored support in every collapsed window
+   ([Results](results.html#two-origins-slow-λ-state-and-slow-configurational-transitions)).
 2. **Differentiable mixture.** The mixture potential runs inside OpenMM force
    evaluations, so the log-sum-exp mixing must be differentiable, not analysis-only.
 3. **Controller diagnostics.** The controller considers per-state ESS, the

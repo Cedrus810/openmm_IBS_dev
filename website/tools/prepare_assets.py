@@ -36,8 +36,8 @@ def main():
                         'source': str(source.relative_to(ROOT)),
                         'target': str(target.relative_to(SITE)), 'sha256': sha(source),
                         'status': 'local review copy; public release not yet established'})
-    if len([r for r in records if r['kind'] == 'manuscript-figure']) != 6:
-        raise ValueError('Expected six current manuscript figures; review the mapping.')
+    if len([r for r in records if r['kind'] == 'manuscript-figure']) != 13:
+        raise ValueError('Expected thirteen current manuscript figures; review the mapping.')
 
     documents = {
         'README.md': 'README.md',
@@ -62,7 +62,9 @@ def main():
     bib_source = ROOT / 'paper/AIBS_references.bib'
     bibliography = bib_source.read_text()
     keys = ['Boresch2003Restraints', 'Beutler1994SoftCore', 'Shirts2008MBAR',
-            'Alibay2022FragmentOptimization', 'Lin2026IBS']
+            'Alibay2022FragmentOptimization', 'Lin2026IBS', 'Fukunishi2002HREX',
+            'Baumann2026OpenFEBenchmark', 'Invernizzi2020OPES', 'Flyvbjerg1989Blocking',
+            'Ross2020GCMC', 'Bergazin2021WaterNCMC', 'Wang2011REST2']
     entries = []
     for key in keys:
         start = re.search(r'^@\w+\{' + re.escape(key) + ',', bibliography, re.M)
@@ -83,7 +85,7 @@ def main():
         p = figures / name
         records.append({'kind': 'website-schematic', 'target': str(p.relative_to(SITE)),
                         'sha256': sha(p), 'note': 'Hand-authored SVG; not fitted data or a measured trajectory.'})
-    manifest = {'review_date': '2026-11-01', 'manuscript': str(manuscript.relative_to(ROOT)),
+    manifest = {'review_date': '2026-11-15', 'manuscript': str(manuscript.relative_to(ROOT)),
                 'manuscript_sha256': sha(manuscript), 'scope': 'local preview only',
                 'assets': records}
     (SITE / 'assets/sources.json').write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + '\n')

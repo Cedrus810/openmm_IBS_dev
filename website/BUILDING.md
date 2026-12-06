@@ -49,9 +49,9 @@ python3 tools/prepare_assets.py
 ./build.sh render
 ```
 
-`prepare_assets.py` 按现行正文的图片链接映射六张图，复制图件和选定源文档，更新 `assets/sources.json` 中的来源和真实 SHA256。源图保持原样；该脚本不会自动改正文数值。图数或映射变化时需先修改脚本并检查正文引用，不能跳过校验。
+`prepare_assets.py` 按现行正文的图片链接映射图件（2026-11-15 起为 13 张，断言同步改为 13），复制图件和选定源文档，更新 `assets/sources.json` 中的来源和真实 SHA256。源图保持原样；该脚本不会自动改正文数值。图数或映射变化时需先修改脚本并检查正文引用，不能跳过校验。
 
-**注意（2026-11-08）**：论文 11-07 整篇重写后为 12 图，`prepare_assets.py` 的六图断言会直接报错；在内容同步轮改为显式选图清单之前不要运行它。详见 `reports/CONTENT_TODO.md` 头号待办。
+**2026-11-15 内容同步已完成**：站内叙事、表格转录（Table 1/2/5/6 由 `check_site.py` 钉死）与 13 张图已对齐论文 11-13 版；`check_site.py` 的转录断言按新表格式重写。
 
 `assets/sources.json` 和 `assets/references.bib` 用于维护与渲染，不作为下载文件公开。只有图件及明确选定的源文档进入网站资源。下载的源 Markdown 内部相对链接仍指向原始仓库结构；网站页面通过自己的导航提供阅读入口。
 

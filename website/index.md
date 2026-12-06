@@ -1,6 +1,6 @@
 ---
 title: "ABFE–IBS"
-description: "Adaptive integrated Boltzmann sampling for the van der Waals stage of absolute binding free-energy calculations."
+description: "An OpenMM absolute binding free-energy workflow; adaptive integrated Boltzmann sampling as a controlled diagnostic framework for the origins of repeat scatter."
 sidebar: false
 toc: false
 ---
@@ -29,9 +29,10 @@ additional segments, and segment disagreement enters the reported uncertainty. T
 - **[Method](method.html)** — how windows, generators, and segments are defined, how
   the diagnostic checks work, and how segments from different generators are analyzed
   together.
-- **[Results](results.html)** — the 34-system neutral benchmark: what the diagnostics
-  found, how repeat scatter responds to longer segments, and how the workflow compares
-  with GROMACS and OpenFE, including limitations.
+- **[Results](results.html)** — the 34-system neutral benchmark: repeat scatter
+  exceeding reported errors, the two origins (λ-state collapse and configurational
+  traps) separated by paired online-IBS runs and cross-restarts, what single-run
+  diagnostics can and cannot see, and comparisons with GROMACS and OpenFE.
 - **[Getting started](getting-started.html)** — installation, configuration, running a
   first calculation, and reading the output.
 - **[Reference](reference.html)** — command-line entry points, every configuration key,
@@ -44,6 +45,7 @@ additional segments, and segment disagreement enters the reported uncertainty. T
 
 AIBS applies to stage 2 of `dual_lambda` decoupling and is off by default; the
 reference layout uses 26 λ states in five overlapping windows. The benchmark covers 34
-neutral protein–ligand systems; charged systems are excluded. The manuscript is in
-preparation; the code repository and the data archive will be linked here once
-public.
+neutral protein–ligand systems, each with three independently prepared repeats of
+AIBS, online IBS, and OpenFE; charged systems are excluded. The manuscript is
+content-final (wording polish only); the code repository and the data archive will be
+linked here once public.

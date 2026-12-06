@@ -131,18 +131,33 @@ def check(output):
                 errors.append(f'Source changed: {source_name}')
     original = manuscript.read_text()
     current = (SITE / 'results.md').read_text()
-    def uncertainty(text):
-        return [r for r in table_rows(text) if len(r) == 6 and
-                (r[0].startswith('AIBS, MBAR') or r[0] == 'OpenFE, MBAR')]
-    a, b = uncertainty(original), uncertainty(current)
-    if len(a) != 9 or len(b) != 9 or any(x[1:] != y[1:] for x, y in zip(a, b)):
-        errors.append('Uncertainty table differs from the current manuscript.')
-    for label in ['AIBS, 0.5 ns', 'AIBS, 2 ns', 'OpenFE', 'Published GROMACS']:
+    norm = lambda value: value.replace('---', '—').replace('$', '')
+    def table(text, ncols, first):
+        return [r for r in table_rows(text) if len(r) == ncols and first(r)]
+    def calibration(r):
+        return r[0].startswith(('vdW, ', 'Complex leg, ', 'Binding, '))
+    a, b = table(original, 5, calibration), table(current, 5, calibration)
+    if len(a) != 15 or len(b) != 15 or any(
+            [norm(c) for c in x] != [norm(c) for c in y] for x, y in zip(a, b)):
+        errors.append('Uncertainty calibration table (Table 1) differs from the current manuscript.')
+    for label in ['AIBS, 0.5 ns', 'AIBS, 2 ns', 'IBS, 0.5 ns', 'IBS, 2 ns',
+                  'OpenFE', 'Published GROMACS']:
         a = next((r for r in table_rows(original) if r[0] == label and len(r) == 9), None)
-        b = next((r for r in table_rows(current) if r[0] == label and len(r) == 7), None)
-        norm = lambda value: value.removesuffix(' fs').replace('---', '—')
-        if not a or not b or [norm(a[i]) for i in [2, 3, 4, 5, 7, 8]] != [norm(c) for c in b[1:]]:
+        b = next((r for r in table_rows(current) if r[0] == label and len(r) == 9), None)
+        if not a or not b or [norm(c) for c in a] != [norm(c) for c in b]:
             errors.append(f'Binding benchmark table differs: {label}')
+    def diagnostics(r):
+        return r[0].startswith(('AIBS, ', 'Online IBS', 'OpenFE, '))
+    a, b = table(original, 6, diagnostics), table(current, 6, diagnostics)
+    if len(a) != 5 or len(b) != 5 or any(
+            [norm(c) for c in x] != [norm(c) for c in y] for x, y in zip(a, b)):
+        errors.append('Deletion diagnostics table (Table 5) differs from the current manuscript.')
+    def extension(r):
+        return r[0].startswith(('Pilot', 'Uniform', 'Targeted'))
+    a, b = table(original, 6, extension), table(current, 6, extension)
+    if len(a) != 5 or len(b) != 5 or any(
+            [norm(c) for c in x] != [norm(c) for c in y] for x, y in zip(a, b)):
+        errors.append('Targeted vs uniform extension table (Table 6) differs from the current manuscript.')
     return {'status': 'FAIL' if errors else 'PASS', 'pages': len(docs),
             'local_link_checks': local_count,
             'mathml_equations': sum(d.math for d in docs.values()),

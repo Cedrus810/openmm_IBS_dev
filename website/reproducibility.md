@@ -16,9 +16,9 @@ public:
 | Artifact | Version / identifier | Public entry |
 |---|---|---|
 | Paper / preprint | In preparation | Not yet public |
-| Code | Release identity to be documented | Public repository link not yet specified |
+| Code | ABFE-IBS v0.9.0 (git tag `v0.9.0`) | GitHub release `v0.9.0` |
 | Environment | Reference environment: Python 3.12, OpenMM 8.5.2, `pymbar-core=4.2.0`, CUDA 12.9 | [Environment file](assets/downloads/environment.yml) |
-| Data archive | Not yet deposited | Not yet available |
+| Data | Per-system results spreadsheet (Supporting Information) | With the published article |
 | Figure/table analyses | Public analysis package not yet assembled | Not yet available |
 
 Protocol identity is recorded in every run: `run_provenance.json` stores the
@@ -52,10 +52,10 @@ The analysis package must be assembled into a public, self-contained release bef
 ## Citation, license, contact
 
 - **Paper citation and BibTeX:** Full manuscript citation will be added when public.
-- **Software citation:** if you use ABFE-IBS, cite the manuscript (title: *Adaptive
-  Integrated Boltzmann Sampling for the van der Waals Stage of Absolute Binding
-  Free-Energy Calculations*; reference to be added) and the original IBS method:
-  [@Lin2026IBS].
+- **Software citation:** if you use ABFE-IBS, cite the manuscript (title: *Origins
+  of Repeat Scatter in Absolute Binding Free-Energy Calculations: Slow λ-State and
+  Configurational Transitions Diagnosed with Adaptive Integrated Boltzmann
+  Sampling*; reference to be added) and the original IBS method: [@Lin2026IBS].
 - **Code license:** MIT (see the [license](assets/downloads/LICENSE.txt)). Third-party attribution and
   compliance notes are in the [notice](assets/downloads/NOTICE.txt) — note that OpenMM is dual-licensed (MIT for the
   public API/CPU/reference platform; LGPL for the CUDA/HIP/OpenCL platforms, which the
