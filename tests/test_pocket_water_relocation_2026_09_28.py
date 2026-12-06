@@ -130,3 +130,52 @@ def test_stage1_ratio_matches_independent_terms(waterbox, direction):
         if np.isfinite(log_r[k]) and np.isfinite(log_rr[0]):
             assert abs(log_r[k] + log_rr[0]) < 1e-6 * max(1.0, abs(log_r[k]))
         eng.set_state(pos, box)
+
+
+def _total(ctx, pos):
+    ctx.setPositions(pos)
+    return ctx.getState(getEnergy=True).getPotentialEnergy().value_in_unit(unit.kilojoule_per_mole)
+
+
+def test_stage2_delayed_acceptance_matches_independent_recomputation(waterbox):
+    """#157 (2026-12-06): stage 2 of run_phase uses
+    log A2 = min(0, -beta [(U(y) - U(x)) - (U0(y) - U0(x))]).
+    Every recorded stage-2 log alpha is recomputed with U = full OpenMM energy
+    and Delta U0 = OpenMM direct-space difference (equal to the U0 engine, see
+    test 1), from the x/y pairs reconstructed from the exact-energy calls."""
+    ctx, eng, pos, box, waters = waterbox
+    calls = []
+
+    def exact(p):
+        calls.append(np.array(p, dtype=np.float64).copy())
+        return _total(ctx, p)
+
+    centers = np.array([[1.3, 1.3, 1.3], [1.55, 1.3, 1.3]])
+    mc = RelocationMC(eng, BETA, 0.35, 0.8, centers, lambda p: centers, exact,
+                      np.random.default_rng(3), g=None, volume_samples=400_000)
+    mc.run_phase(pos, box, n_attempts=4000, batch=500)
+    eng.set_state(pos, box)
+    s2 = mc.stats["s2_log_alpha"]
+    assert len(s2) >= 3, f"too few stage-1 acceptances to test stage 2: {len(s2)}"
+
+    # calls: setup(x0), then per stage-1 acceptance a trial y; an accepted y is
+    # re-evaluated once more by setup(y) (identical array) and becomes the new x.
+    x = calls[0]
+    pairs = []
+    k = 1
+    while k < len(calls):
+        y = calls[k]
+        pairs.append((x, y))
+        if k + 1 < len(calls) and np.array_equal(calls[k + 1], y):
+            x = y
+            k += 2
+        else:
+            k += 1
+    assert len(pairs) == len(s2)
+
+    for (x, y), la2 in zip(pairs, s2):
+        dU = _total(ctx, y) - _total(ctx, x)
+        dU0 = _direct(ctx, y) - _direct(ctx, x)
+        expect = min(0.0, -BETA * (dU - dU0))
+        tol = BETA * 1e-3 * max(1.0, abs(dU0)) + 1e-6
+        assert abs(la2 - expect) < tol, (la2, expect)

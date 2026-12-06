@@ -28,7 +28,21 @@ import argparse
 # `faulthandler` 是 stdlib，enable() 之后 SIGSEGV/SIGBUS/SIGFPE/SIGABRT 会把
 # 当时的 Python 调用栈打到 stderr 再让进程死。它**不改变任何行为**：不拦截、
 # 不恢复、不吞信号，进程照样以同样的方式退出，只是多一段栈。零运行开销。
-faulthandler.enable()
+# [2026-12-06 #161] sys.stderr 被替换成没有 fd 的对象（pytest capsys、Jupyter、嵌入宿主）
+# 时 enable() 抛 io.UnsupportedOperation，import 直接失败。依次试 sys.stderr、真正的
+# sys.__stderr__；都没有可用 fd 就不开（只少一段崩溃栈，不影响运行）。
+def _enable_faulthandler() -> None:
+    for _stream in (sys.stderr, sys.__stderr__):
+        try:
+            if _stream is not None:
+                _stream.fileno()
+                faulthandler.enable(file=_stream)
+                return
+        except (AttributeError, OSError, ValueError):
+            continue
+
+
+_enable_faulthandler()
 import logging
 import shutil
 import hashlib

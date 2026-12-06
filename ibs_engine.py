@@ -8227,6 +8227,29 @@ IBS_MAX_APPLIED_PAIRWISE_STEP_KT = 2.0
 # 最紧两格（win3 段1/段3）只剩 ~0.3 kT。只标定过这一个 run，换体系要重核。
 IBS_REPRO_TILT_MARGIN_KT = 2.0
 
+# 🔑 [2026-12-06 #147 / ACCURACY-1003 A3] 固定 f_k burn-in 的积分步长（ps）。
+# 原先 burn-in 沿用偏置爬坡留下的步长：新开窗口走爬坡 ⟹ 1 fs（25000 步 = 25 ps），
+# resume 跳过爬坡 ⟹ 生产步长 2 fs（50 ps）—— 同一份 config 两种物理时长。
+# 现统一显式设为 1 fs：新开窗口的物理时长与此前（含论文那批 run）逐字不变，
+# resume 改为同样的 25 ps。burn-in 结束后照旧恢复生产步长。
+FIXED_F_K_BURN_IN_DT_PS = 0.001
+
+
+def fixed_f_k_burn_in_block_plan(total_steps: int, block_steps: int) -> List[int]:
+    """固定 f_k burn-in 的分块步数：前面每块 `block_steps`，最后一块只跑剩余步数。
+
+    0 步 ⟹ 空表（跳过 burn-in）；负值 ⟹ ValueError。原先 `max(1, ceil(total/block))` 块
+    每块跑满：7000 → 10000、1000 → 5000、0 → 5000（默认 25000 / 5000 恰好整除，不受影响）。
+    """
+    total = int(total_steps)
+    block = int(block_steps)
+    if total < 0:
+        raise ValueError(f"fixed_f_k_burn_in_steps 不能为负：{total}")
+    if block <= 0:
+        raise ValueError(f"fixed_f_k_burn_in_block_steps 必须为正：{block}")
+    full, rest = divmod(total, block)
+    return [block] * full + ([rest] if rest else [])
+
 
 def repro_fk_tilt(f_learned, f_anchor, kt: float, sign: int, lambdas_vdw=None):
     """复现节奏的「左/右」倾斜（run_all_windows 与测试共用这一份）。
@@ -17151,19 +17174,25 @@ class IBSWindowManagerDualLambda:
                     sim.context.setParameter(f"{self.prefix}_f_{k}", float(_f_fixed[k]))
                 sim.context.setParameter(f"{self.prefix}_bias_scale", 1.0)
                 _block = max(int(check_chunk), int(fixed_f_k_burn_in_block_steps))
-                _n_blocks = max(1, int(np.ceil(int(fixed_f_k_burn_in_steps) / _block)))
+                # [2026-12-06 #147] 最后一块按剩余步数；0 步跳过；负值报错。
+                _plan = fixed_f_k_burn_in_block_plan(int(fixed_f_k_burn_in_steps), _block)
+                _n_blocks = len(_plan)
+                # [2026-12-06 #147] 步长显式设定（新开 / resume 同一时长），结束后照旧恢复 original_dt。
+                sim.integrator.setStepSize(FIXED_F_K_BURN_IN_DT_PS * unit.picoseconds)
                 _f_arr = np.asarray(_f_fixed, dtype=np.float64)
                 _kt_bi = float(self.kt)
                 _blocks = []
                 print(
                     f"\n  [固定 f_k] 窗口 {window_idx}：跳过 LEARN/VALIDATE，burn-in "
-                    f"{_n_blocks} 块 × {_block} 步（丢弃）"
+                    f"{int(fixed_f_k_burn_in_steps)} 步 = {_n_blocks} 块（每块 ≤ {_block} 步）"
+                    f" × {FIXED_F_K_BURN_IN_DT_PS * 1000:g} fs = "
+                    f"{int(fixed_f_k_burn_in_steps) * FIXED_F_K_BURN_IN_DT_PS:g} ps（丢弃）"
                 )
-                for _b in range(_n_blocks):
+                for _b, _block_n in enumerate(_plan):
                     _u_frames = []
                     _done = 0
-                    while _done < _block:
-                        _n = min(int(check_chunk), _block - _done)
+                    while _done < _block_n:
+                        _n = min(int(check_chunk), _block_n - _done)
                         guarded_step(sim, _n, f"窗口 {window_idx} 固定 f_k burn-in", on_error=_nan_diagnostics)
                         _done += _n
                         _u_frames.append(np.asarray(sampler.get_raw_interaction_energies(), dtype=np.float64))
@@ -17181,11 +17210,16 @@ class IBSWindowManagerDualLambda:
                             float(x) for x in np.mean(np.diff(_u, axis=1), axis=0)
                         ],
                     })
+                _actual_steps = int(sum(b["steps"] for b in _blocks))
                 fixed_f_k_burn_in_diag = {
                     "protocol": "stage2_lcr_rounds_v1",
                     "f_k_kJ_mol": [float(x) for x in _f_fixed],
                     "block_steps": int(_block),
                     "n_blocks": int(_n_blocks),
+                    "requested_steps": int(fixed_f_k_burn_in_steps),
+                    "actual_steps": _actual_steps,
+                    "dt_ps": float(FIXED_F_K_BURN_IN_DT_PS),
+                    "actual_time_ps": float(_actual_steps * FIXED_F_K_BURN_IN_DT_PS),
                     "blocks": _blocks,
                     "note": "诊断用：看漂移在第几块停下；不门控。",
                 }
