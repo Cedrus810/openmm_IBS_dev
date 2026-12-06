@@ -10612,6 +10612,11 @@ class OrbBoreschEstimator:
         validated = []
         kr_seen = set()
         search_pool = max(n_candidates * 6, 30)
+        # [2026-12-06 #145] openfe_fixed 下 kr 恒为 OPENFE_FIXED_KR（4184 > 默认 max_kr=2000），
+        # 力常数是设置项、不是拟合值：kr 上限筛选与按 kr 去重都不适用，否则候选全被拒
+        # （或只剩第一个）。几何去重已由上面的 seen_geo_keys 完成。
+        _fixed_k = str(self.config.get("boresch_force_constant_mode",
+                                       DEFAULT_BORESCH_FORCE_CONSTANT_MODE)) == "openfe_fixed"
         
         for cand in candidates[:search_pool]:
             # 构建局部原子索引映射
@@ -10620,12 +10625,13 @@ class OrbBoreschEstimator:
             ks = self._quick_validate(traj[:50], context, pocket_sel, local_anchors, cap_h)
             if ks is None:
                 continue
-            if ks["kr"] > max_kr:
-                continue
-            kr_r = round(ks["kr"], 1)
-            if kr_r in kr_seen:
-                continue
-            kr_seen.add(kr_r)
+            if not _fixed_k:
+                if ks["kr"] > max_kr:
+                    continue
+                kr_r = round(ks["kr"], 1)
+                if kr_r in kr_seen:
+                    continue
+                kr_seen.add(kr_r)
             validated.append({**cand, "ks": ks, "local_anchors": local_anchors})
         print(f"  → 快速验证通过: {len(validated)} 个")
 
@@ -10667,7 +10673,7 @@ class OrbBoreschEstimator:
                 )
                 fallback_pool.append(final)
                 continue
-            if kr_val > max_kr:
+            if kr_val > max_kr and not _fixed_k:
                 final["_fallback_reason"] = f"kr={kr_val:.1f} 超出上限 {max_kr}"
                 fallback_pool.append(final)
                 continue

@@ -4512,6 +4512,22 @@ def _boresch_pose_guard_filter(traj, traj_top, config, output_dir):
     return traj[np.where(ok)[0]]
 
 
+def _boresch_requested_k_angle_override(config: RunConfig) -> Optional[float]:
+    """本次 config 要施加的固定档角/二面角 K 覆盖；不在 openfe_fixed 档或没设 ⟹ None。"""
+    if str(config.get("boresch_force_constant_mode",
+                      DEFAULT_BORESCH_FORCE_CONSTANT_MODE)) != "openfe_fixed":
+        return None
+    value = config.get("boresch_fixed_k_angle_kj_per_mol_rad2")
+    return None if value is None else float(value)
+
+
+def _boresch_cached_k_angle_override(params: Dict) -> Optional[float]:
+    """缓存的 Boresch 参数里实际施加过的 K 覆盖（写在 diagnostics 里）；没有 ⟹ None。"""
+    diag = params.get("diagnostics") if isinstance(params, dict) else None
+    value = diag.get("fixed_k_angle_override_kj_per_mol_rad2") if isinstance(diag, dict) else None
+    return None if value is None else float(value)
+
+
 def resolve_boresch_restraint(config: RunConfig, pipeline: ABFEPipeline) -> Optional[Dict]:
     """统一获取 Boresch 参数。来源：
     - traditional/orb_ml: 加载外部参数文件
@@ -4606,6 +4622,14 @@ def resolve_boresch_restraint(config: RunConfig, pipeline: ABFEPipeline) -> Opti
             )
         elif source in ("simple", "fluctuation") and params.get("real_bond_protocol_version") != BORESCH_REAL_BOND_PROTOCOL_VERSION:
             log.warning("Boresch 缓存没有真实配体键来源，将使用力场键图重新估计锚点。")
+        elif _boresch_cached_k_angle_override(params) != _boresch_requested_k_angle_override(config):
+            # [2026-12-06 #154] 缓存里施加的角/二面角 K 覆盖与本次 config 不一致（新设 / 改值 / 删掉）：
+            # 原先直接返回旧参数 ⟹ 新 K 不生效、ΔG 原样是旧的。改为重新生成。
+            log.warning(
+                "[WARN] Boresch 缓存的 K 覆盖 %s 与本次 config %s 不一致，将重新生成 Boresch 参数。",
+                _boresch_cached_k_angle_override(params),
+                _boresch_requested_k_angle_override(config),
+            )
         else:
             return _sanitize_boresch_params_strict(params)
 
@@ -4860,6 +4884,13 @@ def resolve_boresch_restraint(config: RunConfig, pipeline: ABFEPipeline) -> Opti
             if warning not in boresch["diagnostics"]["warnings"]:
                 boresch["diagnostics"]["warnings"].append(warning)
     # 保存
+    if not _fixed_fc_mode and config.get("boresch_fixed_k_angle_kj_per_mol_rad2") is not None:
+        # [2026-12-06 #154] 这个键只在 openfe_fixed 档生效；别的档原先静默忽略。
+        log.warning(
+            "[WARN] boresch_fixed_k_angle_kj_per_mol_rad2 只在 boresch_force_constant_mode="
+            "openfe_fixed 时生效，当前档 %s 下被忽略。",
+            config.get("boresch_force_constant_mode", DEFAULT_BORESCH_FORCE_CONSTANT_MODE),
+        )
     with open(boresch_file, "w", encoding="utf-8") as f:
         json.dump(boresch, f, indent=2, cls=NumpyEncoder)
     log.info("Boresch 参数已保存: %s", boresch_file)
