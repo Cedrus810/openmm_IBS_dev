@@ -2,6 +2,8 @@
 
 [项目入口 (English)](../README.md) · [中文说明](../README_cn.md)
 
+[IBS–OPES 分支研究](ibs-opes/README.md)
+
 | 任务 | 文档 |
 |---|---|
 | 安装依赖、准备输入、首次运行、CUDA 插件 | [GETTING_STARTED.md](GETTING_STARTED.md) |

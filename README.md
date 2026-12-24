@@ -1,6 +1,6 @@
 # ABFE-IBS: an absolute binding free-energy workflow
 
-🌐 [**中文 →**](README_cn.md)　·　[Documentation](docs/README.md)
+🌐 [**中文 →**](README_cn.md)　·　[ABFE-IBS documentation](docs/README.md)　·　[IBS–OPES research](docs/ibs-opes/README.md)
 
 ABFE-IBS is an OpenMM-based absolute binding free-energy (ABFE) workflow. It consumes
 GROMACS `.gro/.top` systems, computes decoupling free energies for the protein-ligand

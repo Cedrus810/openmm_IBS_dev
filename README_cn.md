@@ -1,6 +1,6 @@
 # ABFE-IBS：绝对结合自由能工作流
 
-🌐 [**English (项目首页) →**](README.md)　·　[文档导航](docs/README.md)
+🌐 [**English (项目首页) →**](README.md)　·　[ABFE-IBS 使用文档](docs/README.md)　·　[IBS–OPES 研究](docs/ibs-opes/README.md)
 
 ABFE-IBS 是一个基于 OpenMM 的绝对结合自由能（ABFE）工作流。它读取 GROMACS
 `.gro/.top` 体系，分别计算配体在蛋白复合物和体相溶剂中的去耦自由能，并用 IBS

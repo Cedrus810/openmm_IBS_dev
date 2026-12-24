@@ -74,5 +74,9 @@ tools/audit/
 ct5c00861.pdf
 jpcbfk_authguide.pdf
 review1.txt
-# 内部 handoff 开发计划,不入公开仓(2026-11-08 用户拍板)
+# Local development notes
 docs/CONTROLLER_V2_PLAN_*.md
+CLAUDE.md
+.compact_summaries/
+docs/ibs-opes/archive/
+docs/ibs-opes/handoffs/
